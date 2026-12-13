@@ -27,9 +27,8 @@ jobs:
       matrix:
         php: ['8.5', '8.6']
     env:
-      # File drivers only: no MySQL or Redis service is needed.
-      CACHE_STORE: file
-      SESSION_DRIVER: file
+      # No MySQL or Redis service is needed: phpunit.xml runs the tests on array cache and sessions.
+      # (Setting CACHE_STORE here would override it and let rate-limit state leak between tests.)
       QUEUE_CONNECTION: sync
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
