@@ -286,6 +286,8 @@ final readonly class GenerateFeedHandler
             enclosures: $this->settings->keepEnclosures ? $source->enclosures : [],
             guid: $source->permalink,
             thumbnail: is_string($image) && $image !== '' ? new MediaThumbnail($image) : null,
+            openGraph: $result->openGraph,
+            twitterCard: $result->twitterCard,
         );
     }
 

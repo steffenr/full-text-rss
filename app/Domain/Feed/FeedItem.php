@@ -15,6 +15,8 @@ final readonly class FeedItem
     /**
      * @param  array<int, string>  $categories
      * @param  array<int, Enclosure>  $enclosures
+     * @param  array<string, ?string>  $openGraph  og_* values of the page (simple JSON only)
+     * @param  array<string, ?string>  $twitterCard  twitter_* values of the page (simple JSON only)
      */
     public function __construct(
         public string $title,
@@ -30,5 +32,7 @@ final readonly class FeedItem
         public array $enclosures,
         public ?string $guid,
         public ?MediaThumbnail $thumbnail = null,
+        public array $openGraph = [],
+        public array $twitterCard = [],
     ) {}
 }

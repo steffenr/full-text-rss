@@ -13,9 +13,6 @@ use DateTimeZone;
 /**
  * The `extract.php` payload: one flat object per article, with keys in a fixed
  * order and nulls kept so consumers can rely on the shape.
- *
- * The og_* and twitter_* keys are reserved for the metadata extraction task;
- * they are emitted as null until the extractor supplies real values.
  */
 final readonly class SimpleJsonWriter implements FeedWriter
 {
@@ -56,18 +53,18 @@ final readonly class SimpleJsonWriter implements FeedWriter
             'domain' => $this->domain($url),
             'word_count' => $this->wordCount($item->content),
             'content' => $item->content,
-            'og_title' => null,
-            'og_description' => null,
-            'og_image' => null,
-            'og_url' => null,
-            'og_site_name' => null,
-            'og_type' => null,
-            'twitter_card' => null,
-            'twitter_title' => null,
-            'twitter_description' => null,
-            'twitter_image' => null,
-            'twitter_site' => null,
-            'twitter_creator' => null,
+            'og_title' => $item->openGraph['og_title'] ?? null,
+            'og_description' => $item->openGraph['og_description'] ?? null,
+            'og_image' => $item->openGraph['og_image'] ?? null,
+            'og_url' => $item->openGraph['og_url'] ?? null,
+            'og_site_name' => $item->openGraph['og_site_name'] ?? null,
+            'og_type' => $item->openGraph['og_type'] ?? null,
+            'twitter_card' => $item->twitterCard['twitter_card'] ?? null,
+            'twitter_title' => $item->twitterCard['twitter_title'] ?? null,
+            'twitter_description' => $item->twitterCard['twitter_description'] ?? null,
+            'twitter_image' => $item->twitterCard['twitter_image'] ?? null,
+            'twitter_site' => $item->twitterCard['twitter_site'] ?? null,
+            'twitter_creator' => $item->twitterCard['twitter_creator'] ?? null,
         ];
     }
 

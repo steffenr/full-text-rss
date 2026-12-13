@@ -13,7 +13,7 @@ final readonly class ExtractRequest
     public function __construct(public FeedRequest $feed) {}
 
     /**
-     * @param  array<string, mixed>  $input
+     * @param  array<array-key, mixed>  $input  raw query/body input (may contain list keys)
      */
     public static function fromArray(array $input): self
     {

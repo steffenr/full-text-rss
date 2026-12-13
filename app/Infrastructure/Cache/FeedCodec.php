@@ -85,6 +85,8 @@ final class FeedCodec
             'enclosures' => array_map(static fn (Enclosure $enclosure): array => ['url' => $enclosure->url, 'type' => $enclosure->type, 'length' => $enclosure->length], array_values($item->enclosures)),
             'guid' => $item->guid,
             'thumbnail' => $item->thumbnail instanceof MediaThumbnail ? ['url' => $item->thumbnail->url, 'width' => $item->thumbnail->width, 'height' => $item->thumbnail->height] : null,
+            'open_graph' => $item->openGraph,
+            'twitter_card' => $item->twitterCard,
         ];
     }
 
@@ -129,7 +131,25 @@ final class FeedCodec
             thumbnail: $thumbnail !== null && is_string($thumbnail['url'] ?? null)
                 ? new MediaThumbnail($thumbnail['url'], $this->int($thumbnail, 'width'), $this->int($thumbnail, 'height'))
                 : null,
+            openGraph: $this->stringMap($item['open_graph'] ?? null),
+            twitterCard: $this->stringMap($item['twitter_card'] ?? null),
         );
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private function stringMap(mixed $value): array
+    {
+        $map = [];
+
+        foreach (is_array($value) ? $value : [] as $key => $entry) {
+            if (is_string($key) && (is_string($entry) || $entry === null)) {
+                $map[$key] = $entry;
+            }
+        }
+
+        return $map;
     }
 
     /**
