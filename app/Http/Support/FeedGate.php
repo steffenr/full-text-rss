@@ -50,7 +50,9 @@ final readonly class FeedGate
             return PlainTextError::make('A valid key must be supplied.', 403);
         }
 
-        if ($check->valid && $check->plaintext && $feed->keyRedirect) {
+        // Only GET/HEAD can be replayed from a URL: a redirected POST would
+        // lose its body (inputhtml) and the hash would cover a placeholder URL.
+        if ($check->valid && $check->plaintext && $feed->keyRedirect && $http->isMethodSafe() && ! $http->filled('inputhtml')) {
             return new RedirectResponse($this->selfUrl($http, $check));
         }
 
