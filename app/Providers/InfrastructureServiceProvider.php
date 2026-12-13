@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Domain\Feed\FeedReader;
+use App\Domain\Http\Fetcher;
+use App\Domain\Url\HostResolver;
+use App\Domain\Url\SsrfGuard;
+use App\Domain\Url\UrlResolver;
+use App\Infrastructure\Feed\LaminasFeedReader;
+use App\Infrastructure\Http\CharsetDecoder;
+use App\Infrastructure\Http\DnsHostResolver;
+use App\Infrastructure\Http\GuzzleFetcher;
+use App\Infrastructure\Http\ProxyRegistry;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Binds Domain ports to their Infrastructure adapters. Resolver and guard are
+ * scoped so DNS answers are shared within one request and never across.
+ */
+final class InfrastructureServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(HostResolver::class, DnsHostResolver::class);
+
+        $this->app->scoped(SsrfGuard::class, fn (Application $app): SsrfGuard => new SsrfGuard(
+            $app->make(HostResolver::class),
+            config()->boolean('security.allow_private_networks'),
+        ));
+
+        $this->app->scoped(Fetcher::class, fn (Application $app): GuzzleFetcher => new GuzzleFetcher(
+            $app->make(SsrfGuard::class),
+            new CharsetDecoder,
+            config()->array('security'),
+        ));
+
+        $this->app->singleton(ProxyRegistry::class, fn (): ProxyRegistry => new ProxyRegistry(
+            array_filter(config()->array('fulltext.proxies'), is_string(...)),
+            config()->boolean('fulltext.proxy'),
+            config()->boolean('fulltext.allow_proxy_override'),
+        ));
+
+        $this->app->singleton(FeedReader::class, fn (): LaminasFeedReader => new LaminasFeedReader(
+            new UrlResolver,
+            config()->integer('fulltext.hard_max_entries'),
+        ));
+    }
+}

@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Providers\AppServiceProvider;
+use App\Providers\InfrastructureServiceProvider;
 
 return [
     AppServiceProvider::class,
+    InfrastructureServiceProvider::class,
 ];

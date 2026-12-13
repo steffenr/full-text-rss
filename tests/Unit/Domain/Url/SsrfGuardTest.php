@@ -63,3 +63,16 @@ it('allows a host that resolves publicly and reports the pinned address', functi
 
     expect($guard->resolvedAddress($url->host))->toBe('93.184.216.34');
 });
+
+it('checks ip literal hosts directly instead of asking the resolver', function (string $input): void {
+    $guard = new SsrfGuard(new FixedResolver(['93.184.216.34']));
+
+    expect(fn () => $guard->assertAllowed(Url::fromUserInput($input)))->toThrow(BlockedUrl::class);
+})->with(['http://127.0.0.1/', 'http://[::1]/', 'http://169.254.169.254/latest/meta-data']);
+
+it('pins ip literal hosts to themselves', function (): void {
+    $guard = new SsrfGuard(new FixedResolver(['1.1.1.1']));
+    $guard->assertAllowed(Url::fromUserInput('http://93.184.216.34/'));
+
+    expect($guard->resolvedAddress('93.184.216.34'))->toBe('93.184.216.34');
+});

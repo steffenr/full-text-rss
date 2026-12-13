@@ -23,4 +23,15 @@ final readonly class FetchedPage
         public string $body,
         public string $contentType,
     ) {}
+
+    /**
+     * A page that was supplied rather than fetched: `inputhtml`, the admin
+     * test tool, and tests.
+     */
+    public static function fromHtml(string $html, Url $url): self
+    {
+        $contentType = 'text/html; charset=UTF-8';
+
+        return new self($url, $url, 200, ['content-type' => [$contentType]], $html, $contentType);
+    }
 }

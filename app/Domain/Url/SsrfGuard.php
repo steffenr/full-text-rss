@@ -49,7 +49,9 @@ final class SsrfGuard
 
     public function assertAllowed(Url $url): void
     {
-        $addresses = $this->resolver->resolve($url->host);
+        $addresses = filter_var($url->host, FILTER_VALIDATE_IP) !== false
+            ? [$url->host]
+            : $this->resolver->resolve($url->host);
 
         if ($addresses === []) {
             throw BlockedUrl::forHost($url->host, 'host does not resolve');
