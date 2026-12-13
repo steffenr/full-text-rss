@@ -86,3 +86,11 @@ it('keeps blocks whose class is net positive', function (): void {
 
     expect($doc->text('//body'))->toContain('Author bio');
 });
+
+it('skips heuristic pruning when asked', function (): void {
+    $doc = HtmlDocument::fromHtml('<div class="story"><p>Keep me.</p><div class="related"><p>Related but wanted.</p></div><script>x()</script></div>');
+    new ContentCleaner()->clean($doc, $doc->first('//div[@class="story"]'), prune: false);
+
+    expect($doc->text('//body'))->toContain('Related but wanted.')
+        ->and($doc->xpath('//script'))->toBe([]);
+});

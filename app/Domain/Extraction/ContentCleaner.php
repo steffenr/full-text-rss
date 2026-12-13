@@ -36,12 +36,20 @@ final readonly class ContentCleaner
 
     public function __construct(private CandidateScorer $scorer = new CandidateScorer) {}
 
-    public function clean(HtmlDocument $doc, DOMNode $root): void
+    /**
+     * @param  bool  $prune  false (pattern `prune: no`) skips the class/id and
+     *                       link-density heuristics; safe removals still apply
+     */
+    public function clean(HtmlDocument $doc, DOMNode $root, bool $prune = true): void
     {
         $this->removeTags($doc, $root);
         $this->removeHidden($doc, $root);
-        $this->removeNegativeBlocks($doc, $root);
-        $this->removeLinkBlocks($doc, $root);
+
+        if ($prune) {
+            $this->removeNegativeBlocks($doc, $root);
+            $this->removeLinkBlocks($doc, $root);
+        }
+
         $this->stripAttributes($doc, $root);
         $this->removeEmpty($doc, $root);
         $this->unwrap($doc, $root);

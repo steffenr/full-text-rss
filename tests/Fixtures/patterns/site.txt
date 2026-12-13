@@ -1,0 +1,13 @@
+# Pattern for the patterned.html fixture
+title: //h1[@class='headline']
+body: //div[@id='story']
+author: //span[@class='author']
+date: //time[@class='published']
+strip: //p[@class='promo']
+strip_id_or_class: ad-box
+strip_image_src: tracker.gif
+native_ad_clue: //div[@class='sponsored-label']
+next_page_link: //div[@class='pager']/a[@class='next']
+if_page_contains: //div[@class='pager']
+find_string: PLACEHOLDER
+replace_string: Swapped in by find and replace

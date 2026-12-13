@@ -1,0 +1,2 @@
+body: //div[@id='does-not-exist']
+autodetect_on_failure: no

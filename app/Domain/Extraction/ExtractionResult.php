@@ -27,5 +27,6 @@ final readonly class ExtractionResult
         public int $wordCount,
         public ?string $nextPageUrl,
         public array $debug,
+        public ?string $singlePageUrl = null,
     ) {}
 }
