@@ -1,0 +1,23 @@
+{
+    "title": "PEP 20 – The Zen of Python",
+    "excerpt": "",
+    "date": null,
+    "author": null,
+    "language": "en",
+    "url": "https://peps.python.org/pep-0020/",
+    "effective_url": "https://peps.python.org/pep-0020/",
+    "domain": "peps.python.org",
+    "word_count": 137,
+    "og_url": "https://peps.python.org/pep-0020/",
+    "og_title": "PEP 20 – The Zen of Python | peps.python.org",
+    "og_description": "Long time Pythoneer Tim Peters succinctly channels the BDFL’s guiding principles for Python’s design into 20 aphorisms, only 19 of which have been written down.",
+    "og_image": "https://peps.python.org/_static/og-image.png",
+    "og_type": "website",
+    "twitter_card": null,
+    "twitter_site": null,
+    "twitter_creator": null,
+    "twitter_image": null,
+    "twitter_title": null,
+    "twitter_description": null,
+    "content": "<div><img src=\"https://peps.python.org/_static/og-image.png\" class=\"ff-og-image-inserted\" alt=\"image\" /></div><div class=\"highlight\"><pre><span></span>Beautiful is better than ugly.\nExplicit is better than implicit.\nSimple is better than complex.\nComplex is better than complicated.\nFlat is better than nested.\nSparse is better than dense.\nReadability counts.\nSpecial cases aren't special enough to break the rules.\nAlthough practicality beats purity.\nErrors should never pass silently.\nUnless explicitly silenced.\nIn the face of ambiguity, refuse the temptation to guess.\nThere should be one-- and preferably only one --obvious way to do it.\nAlthough that way may not be obvious at first unless you're Dutch.\nNow is better than never.\nAlthough never is often better than *right* now.\nIf the implementation is hard to explain, it's a bad idea.\nIf the implementation is easy to explain, it may be a good idea.\nNamespaces are one honking great idea -- let's do more of those!\n</pre></div>"
+}
