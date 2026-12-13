@@ -27,7 +27,7 @@ final class DomainServiceProvider extends ServiceProvider
             max(1, config()->integer('security.max_pages')),
         ));
 
-        $this->app->bind(FeedSettings::class, fn (): FeedSettings => FeedSettings::fromConfig(config()->array('fulltext')));
+        $this->app->bind(FeedSettings::class, fn (): FeedSettings => FeedSettings::fromConfig([...config()->array('fulltext'), 'request_budget' => config('security.request_budget')]));
         $this->app->bind(ImportPatterns::class, fn (): ImportPatterns => new ImportPatterns(config()->string('site-patterns.standard_path')));
     }
 }

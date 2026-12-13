@@ -66,7 +66,7 @@ final readonly class GenerateFeedHandler
             return new GenerateFeedResult($this->withSelfUrl($cached, $command->selfUrl), ['cache: hit'], [], false);
         }
 
-        $run = new FeedRun($command, $validKey, $this->resolvePolicy($command->request));
+        $run = new FeedRun($command, $validKey, $this->resolvePolicy($command->request), $this->settings->requestBudget);
         $result = $this->generate($run);
 
         if ($key !== null && $run->succeeded > 0) {
@@ -230,12 +230,18 @@ final readonly class GenerateFeedHandler
             return $this->failedItem($source, $permalink, null, 'fetch failed: '.$page->reason, $run);
         }
 
+        if ($run->outOfTime()) {
+            return $this->failedItem($source, $permalink, null, 'request time budget exhausted', $run);
+        }
+
         $pattern = $this->patterns->resolve($page->effectiveUrl, $page->body);
         $result = $this->assembler->assemble(
             $page,
             $pattern,
             $run->policy->options,
-            fn (Url $url): FetchedPage|FetchFailure => $this->fetcher->fetch($url, $this->fetchOptions($pattern, $run)),
+            fn (Url $url): FetchedPage|FetchFailure => $run->outOfTime()
+                ? new FetchFailure('timeout', 'request time budget exhausted')
+                : $this->fetcher->fetch($url, $this->fetchOptions($pattern, $run)),
         );
 
         array_push($run->debug, ...array_map(static fn (string $line): string => '  '.$line, $result->debug));

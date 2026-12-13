@@ -30,10 +30,11 @@ final readonly class FeedSettings
         public string $errorMessage = '[unable to retrieve full-text content]',
         public bool $cacheEnabled = false,
         public int $cacheTtl = 600,
+        public float $requestBudget = 120.0,
     ) {}
 
     /**
-     * @param  array<array-key, mixed>  $config  the `fulltext` config array
+     * @param  array<array-key, mixed>  $config  the `fulltext` config array, plus `request_budget` (seconds) from `security`
      */
     public static function fromConfig(array $config): self
     {
@@ -61,6 +62,7 @@ final readonly class FeedSettings
             errorMessage: self::string($config['error_message'] ?? null, '[unable to retrieve full-text content]'),
             cacheEnabled: self::triState($cache['enabled'] ?? null) ?? false,
             cacheTtl: is_numeric($ttl) ? max(0, (int) $ttl) : 600,
+            requestBudget: is_numeric($config['request_budget'] ?? null) ? max(0.0, (float) $config['request_budget']) : 120.0,
         );
     }
 

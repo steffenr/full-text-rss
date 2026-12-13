@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\GenerateFeed\FeedSettings;
 use App\Application\GenerateFeed\GenerateFeedCommand;
 use App\Application\GenerateFeed\GenerateFeedHandler;
 use App\Domain\Extraction\Sanitizer;
@@ -287,4 +288,25 @@ it('collects debug lines', function (): void {
     $debug = feedHandler()->handle(feedCommand(['url' => 'https://x.test/a']))->debug;
 
     expect(implode("\n", $debug))->toContain('input: page')->toContain('https://x.test/a');
+});
+
+it('stops extracting items once the request budget is spent and still returns the feed', function (): void {
+    config(['security.request_budget' => 0]);
+    Http::fake([
+        'news.example.com/feed' => Http::response(rssFeed(), 200, ['Content-Type' => 'application/rss+xml']),
+        'news.example.com/2026/*' => Http::response(articleHtml('Full text.')),
+    ]);
+
+    $result = feedHandler()->handle(feedCommand(['url' => 'https://news.example.com/feed', 'max' => '2']));
+
+    expect($result->feed->items)->toHaveCount(2)
+        ->and($result->feed->items[0]->content)->toContain('[unable to retrieve full-text content]')
+        ->and($result->warnings)->not->toBeEmpty()
+        ->and($result->warnings[0]->reason)->toContain('time budget');
+});
+
+it('reads the request budget from the security config', function (): void {
+    config(['security.request_budget' => 45]);
+
+    expect(app(FeedSettings::class)->requestBudget)->toBe(45.0);
 });
