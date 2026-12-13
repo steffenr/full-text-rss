@@ -1,4 +1,6 @@
-# Full-Text RSS (clean-room rebuild)
+# Full-Text RSS (clean-room Laravel rebuild)
+
+This is the clean-room Laravel rebuild of Full-Text RSS available to download for free from https://bitbucket.org/fivefilters.
 
 Turns partial RSS/Atom feeds and single article URLs into full-text feeds. It is a
 drop-in replacement for the classic Full-Text RSS endpoints (`makefulltextfeed.php`,
@@ -40,18 +42,18 @@ Then open `/admin/login` after setting the admin password (next section), go to
 Everything is set through environment variables; `.env.example` lists them with
 their defaults. The ones most installations change:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `FTR_ADMIN_PASSWORD_HASH` | empty | bcrypt hash for `/admin` (without it, admin login is disabled) |
-| `FTR_DEFAULT_ENTRIES` / `FTR_MAX_ENTRIES` | 5 / 10 | items per feed without an API key (hard cap 50) |
-| `FTR_KEY_REQUIRED` | false | require an API key; keys go in `config/fulltext.php` → `api_keys` |
-| `FTR_CACHE_ENABLED` / `FTR_CACHE_TTL` | false / 600 | cache generated feeds in the Laravel cache store |
-| `FTR_XSS_FILTER` | user (`true` in the Docker image) | `true` is recommended for public instances |
-| `FTR_DEBUG` | user (`admin` in the Docker image) | `admin` limits `debug=…` diagnostics to logged-in admins |
-| `FTR_TRUSTED_PROXIES` | empty | Reverse-proxy IPs/CIDRs (comma-separated) or `*`. Set it behind a proxy, or every visitor shares the proxy's IP (rate limit, admin login throttle) and links use the wrong scheme |
-| `FTR_CORS` | false | send `Access-Control-Allow-Origin: *` on feed responses |
-| `FTR_RATE_LIMIT` | 60 | requests per minute per client IP on the feed, extract and preview endpoints (0 = unlimited) |
-| `FTR_ALLOW_PRIVATE_NETWORKS` | false | allow fetching private/loopback addresses (keep off in production) |
+| Variable                                  | Default                            | Purpose                                                                                                                                                                           |
+| ----------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FTR_ADMIN_PASSWORD_HASH`                 | empty                              | bcrypt hash for `/admin` (without it, admin login is disabled)                                                                                                                    |
+| `FTR_DEFAULT_ENTRIES` / `FTR_MAX_ENTRIES` | 5 / 10                             | items per feed without an API key (hard cap 50)                                                                                                                                   |
+| `FTR_KEY_REQUIRED`                        | false                              | require an API key; keys go in `config/fulltext.php` → `api_keys`                                                                                                                 |
+| `FTR_CACHE_ENABLED` / `FTR_CACHE_TTL`     | false / 600                        | cache generated feeds in the Laravel cache store                                                                                                                                  |
+| `FTR_XSS_FILTER`                          | user (`true` in the Docker image)  | `true` is recommended for public instances                                                                                                                                        |
+| `FTR_DEBUG`                               | user (`admin` in the Docker image) | `admin` limits `debug=…` diagnostics to logged-in admins                                                                                                                          |
+| `FTR_TRUSTED_PROXIES`                     | empty                              | Reverse-proxy IPs/CIDRs (comma-separated) or `*`. Set it behind a proxy, or every visitor shares the proxy's IP (rate limit, admin login throttle) and links use the wrong scheme |
+| `FTR_CORS`                                | false                              | send `Access-Control-Allow-Origin: *` on feed responses                                                                                                                           |
+| `FTR_RATE_LIMIT`                          | 60                                 | requests per minute per client IP on the feed, extract and preview endpoints (0 = unlimited)                                                                                      |
+| `FTR_ALLOW_PRIVATE_NETWORKS`              | false                              | allow fetching private/loopback addresses (keep off in production)                                                                                                                |
 
 URL allow/block lists, API keys, proxies and fingerprints are arrays and live in
 `config/fulltext.php`.
@@ -122,11 +124,11 @@ in `site/` is deployed to GitHub Pages by the **Deploy site to Pages** workflow
 
 One-time repository setup:
 
-| Secret | Used by | Value |
-|---|---|---|
-| `RELEASE_PAT` | Release | fine-grained token with Contents: read & write on this repository |
-| `DOCKERHUB_USERNAME` | Docker image | Docker Hub user that owns `full-text-rss` |
-| `DOCKERHUB_TOKEN` | Docker image | Docker Hub access token with read & write |
+| Secret               | Used by      | Value                                                             |
+| -------------------- | ------------ | ----------------------------------------------------------------- |
+| `RELEASE_PAT`        | Release      | fine-grained token with Contents: read & write on this repository |
+| `DOCKERHUB_USERNAME` | Docker image | Docker Hub user that owns `full-text-rss`                         |
+| `DOCKERHUB_TOKEN`    | Docker image | Docker Hub access token with read & write                         |
 
 ## Compatibility
 
@@ -170,17 +172,17 @@ a gitignored `.oracle/` directory and is never read, copied into `app/` or commi
 
 1. Stand up the oracle on PHP 7.4 (no upstream site patterns, so only auto-extraction is compared):
 
-   ```bash
-   mkdir -p .oracle && rsync -a --exclude .git <path-to-legacy-full-text-rss>/ .oracle/legacy/
-   cd .oracle/legacy
-   ddev config --project-name=ftr-legacy --project-type=php --docroot=. --php-version=7.4
-   rm -f site_config/standard/*.txt
-   ddev start
-   ```
+    ```bash
+    mkdir -p .oracle && rsync -a --exclude .git <path-to-legacy-full-text-rss>/ .oracle/legacy/
+    cd .oracle/legacy
+    ddev config --project-name=ftr-legacy --project-type=php --docroot=. --php-version=7.4
+    rm -f site_config/standard/*.txt
+    ddev start
+    ```
 
-   Without PHP 7.4 in DDEV:
-   `docker run --rm -p 8080:80 -v "$PWD":/app -w /app php:7.4-cli php -S 0.0.0.0:80`,
-   then pass `--oracle=http://127.0.0.1:8080`.
+    Without PHP 7.4 in DDEV:
+    `docker run --rm -p 8080:80 -v "$PWD":/app -w /app php:7.4-cli php -S 0.0.0.0:80`,
+    then pass `--oracle=http://127.0.0.1:8080`.
 
 2. List article URLs in `tests/Fixtures/parity/urls.txt` and capture:
    `php artisan ftr:parity:capture tests/Fixtures/parity/urls.txt`.
