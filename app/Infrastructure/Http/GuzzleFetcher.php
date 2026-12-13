@@ -25,9 +25,13 @@ use Throwable;
  */
 final readonly class GuzzleFetcher implements Fetcher
 {
+    /** Compressed bytes per inflate step: bounds one step's output to a few MB. */
+    private const int INFLATE_CHUNK = 4096;
+
     private const array DEFAULT_HEADERS = [
         'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,application/rss+xml;q=0.9,*/*;q=0.8',
         'Accept-Language' => 'en-US,en;q=0.8,*;q=0.5',
+        'Accept-Encoding' => 'gzip, deflate',
     ];
 
     private int $maxRedirects;
@@ -189,6 +193,7 @@ final readonly class GuzzleFetcher implements Fetcher
     {
         $guzzleOptions = [
             'allow_redirects' => false,
+            'decode_content' => false,
             'cookies' => $jar,
             'on_headers' => $limiter->onHeaders(...),
             'progress' => $limiter->onProgress(...),
@@ -257,7 +262,11 @@ final readonly class GuzzleFetcher implements Fetcher
             return new FetchFailure('http_error', sprintf('HTTP %d', $status), $status);
         }
 
-        $body = $response->body();
+        $body = $this->decodeBody($response->body(), $response->header('Content-Encoding'));
+
+        if ($body instanceof FetchFailure) {
+            return $body;
+        }
 
         if ($limiter->declaredTooLarge($response->header('Content-Length')) || $limiter->bodyTooLarge($body)) {
             return new FetchFailure('too_large', sprintf('Response exceeds %d bytes', $this->maxBytes), $status);
@@ -274,6 +283,54 @@ final readonly class GuzzleFetcher implements Fetcher
             body: $options->raw ? $body : $this->decoder->toUtf8($body, $headers),
             contentType: $response->header('Content-Type'),
         );
+    }
+
+    /**
+     * Inflates gzip/deflate bodies in small steps so a decompression bomb is
+     * stopped at `max_bytes` of output instead of being expanded in full.
+     */
+    private function decodeBody(string $body, string $contentEncoding): string|FetchFailure
+    {
+        $encoding = mb_strtolower(trim($contentEncoding));
+
+        $mode = match ($encoding) {
+            '', 'identity' => null,
+            'gzip', 'x-gzip' => ZLIB_ENCODING_GZIP,
+            'deflate' => str_starts_with($body, "\x78") ? ZLIB_ENCODING_DEFLATE : ZLIB_ENCODING_RAW,
+            default => false,
+        };
+
+        if ($mode === null) {
+            return $body;
+        }
+
+        if ($mode === false) {
+            return new FetchFailure('decode_error', sprintf('Unsupported content encoding "%s"', mb_substr($encoding, 0, 40)));
+        }
+
+        $context = inflate_init($mode);
+
+        if ($context === false) {
+            return new FetchFailure('decode_error', 'Cannot inflate the response');
+        }
+
+        $decoded = '';
+
+        foreach (str_split($body, self::INFLATE_CHUNK) as $chunk) {
+            $piece = @inflate_add($context, $chunk, ZLIB_SYNC_FLUSH);
+
+            if ($piece === false) {
+                return new FetchFailure('decode_error', 'Corrupt '.$encoding.' response');
+            }
+
+            $decoded .= $piece;
+
+            if (strlen($decoded) > $this->maxBytes) {
+                return new FetchFailure('too_large', sprintf('Decompressed response exceeds %d bytes', $this->maxBytes));
+            }
+        }
+
+        return $decoded;
     }
 
     private function failureFromException(mixed $error, ResponseLimiter $limiter): FetchFailure

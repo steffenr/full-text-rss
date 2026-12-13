@@ -216,3 +216,34 @@ it('returns binary bodies untouched in raw mode', function (): void {
         ->and($raw->body)->toBe($bytes)
         ->and($decoded->body)->not->toBe($bytes);
 });
+
+it('inflates compressed bodies itself and refuses decompression bombs', function (): void {
+    $bomb = gzencode(str_repeat('A', 5_000_000), 9);
+    Http::fake([
+        'bomb.test/*' => Http::response($bomb, 200, ['Content-Type' => 'text/html', 'Content-Encoding' => 'gzip']),
+        'small.test/*' => Http::response(gzencode('<html>ok gzip</html>'), 200, ['Content-Type' => 'text/html', 'Content-Encoding' => 'gzip']),
+        'deflate.test/*' => Http::response(gzcompress('<html>ok deflate</html>'), 200, ['Content-Type' => 'text/html', 'Content-Encoding' => 'deflate']),
+        'zraw.test/*' => Http::response(gzdeflate('<html>ok raw</html>'), 200, ['Content-Type' => 'text/html', 'Content-Encoding' => 'deflate']),
+        'corrupt.test/*' => Http::response('not gzip at all', 200, ['Content-Type' => 'text/html', 'Content-Encoding' => 'gzip']),
+        'brotli.test/*' => Http::response('xx', 200, ['Content-Type' => 'text/html', 'Content-Encoding' => 'br']),
+    ]);
+    $fetcher = publicFetcher(['max_bytes' => 1_000_000]);
+
+    $bombed = $fetcher->fetch(Url::fromUserInput('https://bomb.test/'));
+    expect(strlen($bomb))->toBeLessThan(1_000_000)
+        ->and($bombed)->toBeInstanceOf(FetchFailure::class)
+        ->and($bombed->reason)->toBe('too_large')
+        ->and($fetcher->fetch(Url::fromUserInput('https://small.test/'))->body)->toBe('<html>ok gzip</html>')
+        ->and($fetcher->fetch(Url::fromUserInput('https://deflate.test/'))->body)->toBe('<html>ok deflate</html>')
+        ->and($fetcher->fetch(Url::fromUserInput('https://zraw.test/'))->body)->toBe('<html>ok raw</html>')
+        ->and($fetcher->fetch(Url::fromUserInput('https://corrupt.test/'))->reason)->toBe('decode_error')
+        ->and($fetcher->fetch(Url::fromUserInput('https://brotli.test/'))->reason)->toBe('decode_error');
+});
+
+it('advertises only encodings it can bound and disables transparent decoding', function (): void {
+    Http::fake(['*' => Http::response('<html>ok</html>')]);
+
+    publicFetcher()->fetch(Url::fromUserInput('https://enc.test/'));
+
+    Http::assertSent(fn (Request $request): bool => $request->header('Accept-Encoding') === ['gzip, deflate']);
+});
