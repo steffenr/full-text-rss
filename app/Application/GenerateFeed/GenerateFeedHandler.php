@@ -30,6 +30,7 @@ use App\Domain\Url\AcceptMode;
 use App\Domain\Url\InvalidUrl;
 use App\Domain\Url\Url;
 use App\Http\Requests\FeedRequest;
+use App\Infrastructure\Http\ProxyRegistry;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -53,6 +54,7 @@ final readonly class GenerateFeedHandler
         private FeedCache $cache,
         private FeedSettings $settings = new FeedSettings,
         private CacheKeyFactory $keys = new CacheKeyFactory,
+        private ProxyRegistry $proxies = new ProxyRegistry([], false, false),
     ) {}
 
     public function handle(GenerateFeedCommand $command, bool $validKey = false): GenerateFeedResult
@@ -370,7 +372,7 @@ final readonly class GenerateFeedHandler
     {
         return new FetchOptions(
             headers: $pattern->httpHeader,
-            proxy: $this->settings->allowProxyOverride ? $run->request->proxy : null,
+            proxy: $this->proxies->resolve($run->request->proxy),
         );
     }
 
