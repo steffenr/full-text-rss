@@ -22,6 +22,11 @@ final class FeedRun
     public array $debug = [];
 
     /**
+     * Items that produced full text; only runs with at least one are cached.
+     */
+    public int $succeeded = 0;
+
+    /**
      * @var list<ItemFailure>
      */
     private array $failures = [];

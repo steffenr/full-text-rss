@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Cache\FeedCache;
 use App\Domain\Extraction\LanguageDetector;
 use App\Domain\Extraction\Sanitizer;
 use App\Domain\Feed\FeedReader;
@@ -12,6 +13,7 @@ use App\Domain\SitePattern\PatternRepository;
 use App\Domain\Url\HostResolver;
 use App\Domain\Url\SsrfGuard;
 use App\Domain\Url\UrlResolver;
+use App\Infrastructure\Cache\LaravelFeedCache;
 use App\Infrastructure\Feed\LaminasFeedReader;
 use App\Infrastructure\Http\CharsetDecoder;
 use App\Infrastructure\Http\DnsHostResolver;
@@ -60,6 +62,8 @@ final class InfrastructureServiceProvider extends ServiceProvider
             new UrlResolver,
             config()->integer('fulltext.hard_max_entries'),
         ));
+
+        $this->app->bind(FeedCache::class, fn (Application $app): LaravelFeedCache => new LaravelFeedCache($app->make('cache.store')));
 
         $this->app->singleton(Sanitizer::class, HtmlSanitizerAdapter::class);
         $this->app->singleton(LanguageDetector::class, LanguageDetectorAdapter::class);

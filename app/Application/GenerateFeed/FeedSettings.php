@@ -28,6 +28,8 @@ final readonly class FeedSettings
         public string $messagePrepend = '',
         public string $messageAppend = '',
         public string $errorMessage = '[unable to retrieve full-text content]',
+        public bool $cacheEnabled = false,
+        public int $cacheTtl = 600,
     ) {}
 
     /**
@@ -36,6 +38,8 @@ final readonly class FeedSettings
     public static function fromConfig(array $config): self
     {
         $language = $config['detect_language'] ?? null;
+        $cache = is_array($config['cache'] ?? null) ? $config['cache'] : [];
+        $ttl = $cache['ttl'] ?? null;
 
         return new self(
             maxEntries: self::int($config['max_entries'] ?? null, 10),
@@ -55,6 +59,8 @@ final readonly class FeedSettings
             messagePrepend: self::string($config['message_prepend'] ?? null, ''),
             messageAppend: self::string($config['message_append'] ?? null, ''),
             errorMessage: self::string($config['error_message'] ?? null, '[unable to retrieve full-text content]'),
+            cacheEnabled: self::triState($cache['enabled'] ?? null) ?? false,
+            cacheTtl: is_numeric($ttl) ? max(0, (int) $ttl) : 600,
         );
     }
 

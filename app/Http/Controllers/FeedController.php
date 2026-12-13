@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SetsCacheHeaders;
 use App\Http\Responses\PlainTextError;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,6 +15,8 @@ use Illuminate\Http\Response;
  */
 final class FeedController extends Controller
 {
+    use SetsCacheHeaders;
+
     public function __invoke(Request $request): Response
     {
         $url = $request->input('url');

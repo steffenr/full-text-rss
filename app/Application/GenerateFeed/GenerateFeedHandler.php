@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\GenerateFeed;
 
 use App\Domain\Article\ExcerptGenerator;
+use App\Domain\Cache\FeedCache;
+use App\Domain\Extraction\DebugMode;
 use App\Domain\Extraction\ExtractionOptions;
 use App\Domain\Extraction\ExtractionResult;
 use App\Domain\Extraction\LanguageDetector;
@@ -48,13 +50,38 @@ final readonly class GenerateFeedHandler
         private Sanitizer $sanitizer,
         private ExcerptGenerator $excerpts,
         private LoggerInterface $logger,
+        private FeedCache $cache,
         private FeedSettings $settings = new FeedSettings,
+        private CacheKeyFactory $keys = new CacheKeyFactory,
     ) {}
 
     public function handle(GenerateFeedCommand $command, bool $validKey = false): GenerateFeedResult
     {
+        $key = $this->settings->cacheEnabled ? $this->keys->from($command->request, $validKey) : null;
+        $cached = $key !== null && $command->request->debug === DebugMode::Off ? $this->cache->get($key) : null;
+
+        if ($cached instanceof Feed) {
+            return new GenerateFeedResult($this->withSelfUrl($cached, $command->selfUrl), ['cache: hit'], [], false);
+        }
+
         $run = new FeedRun($command, $validKey, $this->resolvePolicy($command->request));
-        $url = Url::fromUserInput($command->request->url);
+        $result = $this->generate($run);
+
+        if ($key !== null && $run->succeeded > 0) {
+            $this->cache->put($key, $result->feed, $this->settings->cacheTtl);
+        }
+
+        return $result;
+    }
+
+    private function withSelfUrl(Feed $feed, string $selfUrl): Feed
+    {
+        return new Feed($feed->title, $feed->description, $feed->link, $feed->image, $feed->ttl, $selfUrl, $feed->sourceUrl, $feed->items);
+    }
+
+    private function generate(FeedRun $run): GenerateFeedResult
+    {
+        $url = Url::fromUserInput($run->request->url);
         $input = $this->input($url, $run);
 
         if ($input instanceof FetchFailure) {
@@ -224,6 +251,7 @@ final readonly class GenerateFeedHandler
         $item = $this->buildItem($source, $page, $result, $run);
         $this->logger->debug('ftr.item', ['url' => $permalink, 'ms' => (int) round((microtime(true) - $started) * 1000), 'words' => $result->wordCount]);
         $run->debug[] = sprintf('item: ok %s (%d words)', $permalink, $result->wordCount);
+        $run->succeeded++;
 
         return $item;
     }
