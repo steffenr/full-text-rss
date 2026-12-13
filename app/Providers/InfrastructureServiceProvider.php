@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Extraction\LanguageDetector;
+use App\Domain\Extraction\Sanitizer;
 use App\Domain\Feed\FeedReader;
 use App\Domain\Http\Fetcher;
 use App\Domain\SitePattern\PatternRepository;
@@ -15,7 +17,9 @@ use App\Infrastructure\Http\CharsetDecoder;
 use App\Infrastructure\Http\DnsHostResolver;
 use App\Infrastructure\Http\GuzzleFetcher;
 use App\Infrastructure\Http\ProxyRegistry;
+use App\Infrastructure\Language\LanguageDetectorAdapter;
 use App\Infrastructure\Patterns\FilesystemPatternRepository;
+use App\Infrastructure\Sanitizer\HtmlSanitizerAdapter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -56,6 +60,9 @@ final class InfrastructureServiceProvider extends ServiceProvider
             new UrlResolver,
             config()->integer('fulltext.hard_max_entries'),
         ));
+
+        $this->app->singleton(Sanitizer::class, HtmlSanitizerAdapter::class);
+        $this->app->singleton(LanguageDetector::class, LanguageDetectorAdapter::class);
     }
 
     /**
