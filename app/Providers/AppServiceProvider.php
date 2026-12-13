@@ -5,11 +5,35 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Url\UrlPolicy;
+use App\Http\Responses\PlainTextError;
 use App\Http\Support\ApiKeys;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpFoundation\Response;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * `fulltext.rate_limit`: requests per minute per client IP on the feed and
+     * extract endpoints; 0 disables limiting.
+     */
+    public function boot(): void
+    {
+        RateLimiter::for('ftr-endpoints', static function (Request $request): Limit {
+            $perMinute = config()->integer('fulltext.rate_limit');
+
+            if ($perMinute <= 0) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute($perMinute)
+                ->by((string) $request->ip())
+                ->response(static fn (Request $request, array $headers): Response => PlainTextError::make('Too many requests. Try again later.', 429)->withHeaders($headers));
+        });
+    }
+
     /**
      * Request-facing policies are bound (not shared) so they always reflect
      * the current configuration.

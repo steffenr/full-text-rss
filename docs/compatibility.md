@@ -126,3 +126,13 @@ most-specific first. `custom/` overrides `standard/` directive by directive.
   multi-page follow-ups only.
 - Keyed requests without `max` use `default_entries`, not
   `default_entries_with_key`. Both default to 5.
+- Only generated feeds are cached. There is no separate per-article cache, no
+  "cache on second hit" mode and no `ftr:patterns:cache` command.
+- Admin pages send no Content-Security-Policy header yet. Alpine needs
+  `unsafe-eval`, and Vite's dev server needs its own origin, so a useful policy
+  has to be tuned per deployment.
+- The request budget (`security.request_budget`, 120 s) stops new item and
+  next-page fetches once it is spent, and those items are returned as failed. A
+  fetch already in progress is not interrupted, so a request can run up to one
+  fetch chain past the budget. The container's php-fpm and nginx timeouts
+  allow for that.

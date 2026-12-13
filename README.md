@@ -46,6 +46,7 @@ their defaults. The ones most installations change:
 | `FTR_XSS_FILTER` | user | `true` is recommended for public instances |
 | `FTR_DEBUG` | user | `admin` limits `debug=…` diagnostics to logged-in admins |
 | `FTR_CORS` | false | send `Access-Control-Allow-Origin: *` on feed responses |
+| `FTR_RATE_LIMIT` | 0 | requests per minute per client IP on the feed and extract endpoints (0 = unlimited) |
 | `FTR_ALLOW_PRIVATE_NETWORKS` | false | allow fetching private/loopback addresses (keep off in production) |
 
 URL allow/block lists, API keys, proxies and fingerprints are arrays and live in
@@ -106,7 +107,7 @@ APCu, and others).
 ```bash
 composer run dev                       # app server, queue, logs and Vite
 vendor/bin/pint && vendor/bin/rector && vendor/bin/phpstan analyse --memory-limit=1G
-php artisan test --compact             # Unit, Feature, Contract, Parity, Performance
+php artisan test --compact             # Unit, Feature, Contract, Parity, Architecture, Performance
 ```
 
 Tests never touch the network: HTTP is faked and DNS is pinned to a fixed public

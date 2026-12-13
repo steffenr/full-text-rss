@@ -20,8 +20,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
 
-Route::match(['get', 'post'], '/makefulltextfeed.php', FeedController::class)->name('feed.legacy');
-Route::match(['get', 'post'], '/feed', FeedController::class)->name('feed.modern');
+Route::middleware('throttle:ftr-endpoints')->group(function (): void {
+    Route::match(['get', 'post'], '/makefulltextfeed.php', FeedController::class)->name('feed.legacy');
+    Route::match(['get', 'post'], '/feed', FeedController::class)->name('feed.modern');
 
-Route::match(['get', 'post'], '/extract.php', ExtractController::class)->name('extract.legacy');
-Route::match(['get', 'post'], '/extract', ExtractController::class)->name('extract.modern');
+    Route::match(['get', 'post'], '/extract.php', ExtractController::class)->name('extract.legacy');
+    Route::match(['get', 'post'], '/extract', ExtractController::class)->name('extract.modern');
+});

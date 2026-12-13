@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function (): void {
     isolateNetwork();
@@ -163,4 +164,25 @@ it('reads an existing admin session cookie for debug=admin', function (): void {
     $this->withCookie((string) config('session.cookie'), $id)
         ->get(feedUrl('debug=1'))
         ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+});
+
+it('rate limits feed and extract requests per client when configured', function (): void {
+    config(['fulltext.rate_limit' => 2]);
+    RateLimiter::clear('ftr-endpoints');
+
+    $this->get(feedUrl())->assertOk();
+    $this->get(feedUrl('', '/extract.php'))->assertOk();
+    $this->get(feedUrl())
+        ->assertStatus(429)
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+        ->assertHeader('Retry-After');
+    $this->get('/health')->assertOk();
+});
+
+it('does not rate limit when the limit is zero', function (): void {
+    config(['fulltext.rate_limit' => 0]);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->get(feedUrl())->assertOk();
+    }
 });

@@ -17,6 +17,9 @@
         <testsuite name="Parity">
             <directory>tests/Parity</directory>
         </testsuite>
+        <testsuite name="Architecture">
+            <directory>tests/Architecture</directory>
+        </testsuite>
         <testsuite name="Performance">
             <directory>tests/Performance</directory>
         </testsuite>
