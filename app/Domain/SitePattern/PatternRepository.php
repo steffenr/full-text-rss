@@ -37,4 +37,9 @@ interface PatternRepository
      * Raw file content for a host, custom file first.
      */
     public function sourceOf(string $host): ?string;
+
+    /**
+     * Which files hold the pattern for exactly this host; null when none.
+     */
+    public function describe(string $host): ?PatternInfo;
 }

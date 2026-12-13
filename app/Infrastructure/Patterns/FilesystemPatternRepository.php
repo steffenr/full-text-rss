@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Infrastructure\Patterns;
 
 use App\Domain\SitePattern\HostMatcher;
+use App\Domain\SitePattern\PatternInfo;
 use App\Domain\SitePattern\PatternParseError;
 use App\Domain\SitePattern\PatternRepository;
 use App\Domain\SitePattern\SitePattern;
 use App\Domain\Url\Url;
+use DateTimeImmutable;
 
 /**
  * Pattern files named `<host>.txt` in a standard (imported) and a custom
@@ -135,6 +137,30 @@ final class FilesystemPatternRepository implements PatternRepository
 
         return $this->read($this->path($this->customPath, $name))
             ?? $this->read($this->path($this->standardPath, $name));
+    }
+
+    public function describe(string $host): ?PatternInfo
+    {
+        $name = $this->safeName($host);
+
+        if ($name === null) {
+            return null;
+        }
+
+        $custom = $this->path($this->customPath, $name);
+        $standard = $this->path($this->standardPath, $name);
+        $times = array_filter([is_file($custom) ? filemtime($custom) : false, is_file($standard) ? filemtime($standard) : false], is_int(...));
+
+        if (! is_file($custom) && ! is_file($standard)) {
+            return null;
+        }
+
+        return new PatternInfo(
+            host: $name,
+            custom: is_file($custom),
+            standard: is_file($standard),
+            modified: $times === [] ? null : new DateTimeImmutable('@'.max($times)),
+        );
     }
 
     private function fingerprint(string $html): ?SitePattern
