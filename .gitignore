@@ -28,3 +28,14 @@ Thumbs.db
 
 # Legacy parity oracle (AGPL, never committed)
 /.oracle
+
+# Imported upstream site patterns (fetched at runtime, never bundled)
+/site_config/standard/*
+!/site_config/standard/.gitkeep
+
+# Legacy config import output (review copies)
+/.env.ftr
+/fulltext.legacy.php
+
+# Runtime artefacts
+/storage/app/pattern-import

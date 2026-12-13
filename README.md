@@ -1,61 +1,127 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Full-Text RSS (clean-room rebuild)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Turns partial RSS/Atom feeds and single article URLs into full-text feeds. It is a
+drop-in replacement for the classic Full-Text RSS endpoints (`makefulltextfeed.php`,
+`extract.php`), rebuilt on Laravel 13 with a reviewed security model and an admin
+panel for site patterns.
 
-## About Laravel
+- **Feed endpoint** `/makefulltextfeed.php` (alias `/feed`): RSS 2.0, feed JSON or JSONP.
+- **Extract endpoint** `/extract.php` (alias `/extract`): one page as flat JSON, including inline HTML.
+- **Feed builder** `/`: form, live preview and copyable feed URL.
+- **Admin** `/admin`: diagnostics, cache tools, site-pattern editor with live test
+  extraction, and an importer for the community pattern collection.
+- **Health** `/health`: liveness JSON for load balancers and containers.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requirements
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.5 or 8.6 with `intl`, `mbstring`, `dom`, `curl` and `zip`
+  (`tidy` is optional; without it `tidy` directives are skipped)
+- Composer 2, Node 22 (to build the front-end)
+- No database server: sessions and cache use files by default
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Install
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+npm ci && npm run build
+php artisan serve            # or point any PHP-FPM web server at public/
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Then open `/admin/login` after setting the admin password (next section), go to
+**Patterns → Import upstream** and import the site patterns.
 
-## Contributing
+## Configure
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Everything is set through environment variables; `.env.example` lists them with
+their defaults. The ones most installations change:
 
-## Code of Conduct
+| Variable | Default | Purpose |
+|---|---|---|
+| `FTR_ADMIN_PASSWORD_HASH` | empty | bcrypt hash for `/admin` (without it, admin login is disabled) |
+| `FTR_DEFAULT_ENTRIES` / `FTR_MAX_ENTRIES` | 5 / 10 | items per feed without an API key (hard cap 50) |
+| `FTR_KEY_REQUIRED` | false | require an API key; keys go in `config/fulltext.php` → `api_keys` |
+| `FTR_CACHE_ENABLED` / `FTR_CACHE_TTL` | false / 600 | cache generated feeds in the Laravel cache store |
+| `FTR_XSS_FILTER` | user | `true` is recommended for public instances |
+| `FTR_DEBUG` | user | `admin` limits `debug=…` diagnostics to logged-in admins |
+| `FTR_CORS` | false | send `Access-Control-Allow-Origin: *` on feed responses |
+| `FTR_ALLOW_PRIVATE_NETWORKS` | false | allow fetching private/loopback addresses (keep off in production) |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+URL allow/block lists, API keys, proxies and fingerprints are arrays and live in
+`config/fulltext.php`.
 
-## Security Vulnerabilities
+Hash an admin password with
+`php artisan tinker --execute 'echo Hash::make("your-password");'` and put the
+result in single quotes in `.env`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Site patterns
 
-## License
+Patterns use the established `site_config` text format (`title: //h1`,
+`body: //article`, `strip_id_or_class: ad`, …).
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `site_config/standard/` holds the imported community collection. The admin
+  importer previews a diff and mirrors upstream, so files upstream has dropped
+  are removed. It is never committed or bundled.
+- `site_config/custom/` holds your own patterns and overrides. They win directive
+  by directive and the importer never touches them.
+
+Both paths can point at an existing installation through
+`FTR_STANDARD_PATTERNS_PATH` / `FTR_CUSTOM_PATTERNS_PATH`.
+
+### Migrating from a legacy installation
+
+```bash
+php artisan ftr:import-legacy-config /path/to/custom_config.php          # report only
+php artisan ftr:import-legacy-config /path/to/custom_config.php --write  # writes .env.ftr + fulltext.legacy.php
+```
+
+The file is tokenized, never executed. Only `$options->name = <literal>;` lines
+are accepted. Review the two generated files and copy what you need into `.env`
+and `config/fulltext.php`; nothing is merged automatically. Admin passwords are
+converted to a bcrypt hash.
+
+## Docker
+
+```bash
+docker compose up --build      # http://localhost:8080
+```
+
+The image runs nginx and PHP-FPM as an unprivileged user on port 8080. It caches
+config, routes and views on start (`FTR_CACHE_BOOT=false` disables this) and has
+a health check on `/health`. Compose mounts `site_config/custom` from the host
+and keeps imported patterns and `storage/` in named volumes. Set `APP_KEY`
+(otherwise a temporary key is generated on each start). The container user must
+be able to write the mounted `site_config/custom` for admin edits to persist.
+
+## Compatibility
+
+Endpoints, parameters, response shapes and access keys follow the legacy contract.
+[docs/compatibility.md](docs/compatibility.md) has the full matrix and the
+intentional differences (hard item cap of 50, multi-page stops after 3 pages, no
+APCu, and others).
+
+## Development
+
+```bash
+composer run dev                       # app server, queue, logs and Vite
+vendor/bin/pint && vendor/bin/rector && vendor/bin/phpstan analyse --memory-limit=1G
+php artisan test --compact             # Unit, Feature, Contract, Parity, Performance
+```
+
+Tests never touch the network: HTTP is faked and DNS is pinned to a fixed public
+address. CI runs the full gate on PHP 8.5 and 8.6, builds the front-end and
+smoke-tests the Docker image.
+
+## Licensing and clean-room note
+
+This is an independent implementation. The original Full-Text RSS (AGPL) was used
+only as a black-box behaviour reference: its observable HTTP contract and, in the
+parity gate below, its output for the same input. None of its source code was
+read for or copied into this project. Site patterns from the community
+`ftr-site-config` collection are downloaded at runtime by the administrator and
+are not part of this repository; check that collection's licence before
+redistributing it.
 
 ## Extraction parity gate
 

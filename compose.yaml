@@ -1,0 +1,23 @@
+# Local container run: `docker compose up --build`, then http://localhost:8080
+services:
+  app:
+    build: .
+    image: ftr-clean
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:8080}
+    volumes:
+      # Local pattern overrides stay editable on the host.
+      - ./site_config/custom:/var/www/html/site_config/custom
+      # Imported upstream patterns and runtime state survive rebuilds.
+      - patterns-standard:/var/www/html/site_config/standard
+      - storage:/var/www/html/storage
+    restart: unless-stopped
+
+volumes:
+  patterns-standard:
+  storage:
