@@ -75,7 +75,12 @@ final readonly class HtmlDocument
     {
         $node = $this->first($expression, $context);
 
-        return $node instanceof DOMNode ? $this->serializer->inner($node, $this->html5) : null;
+        return $node instanceof DOMNode ? $this->innerHtml($node) : null;
+    }
+
+    public function innerHtml(DOMNode $node): string
+    {
+        return $this->serializer->inner($node, $this->html5);
     }
 
     public function remove(?DOMNode $node): void
