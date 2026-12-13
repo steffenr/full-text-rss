@@ -31,3 +31,25 @@ function isolateNetwork(): void
 
     config(['site-patterns.standard_path' => $empty, 'site-patterns.custom_path' => $empty]);
 }
+
+/**
+ * Zip archive bytes with the given entry name => content pairs.
+ *
+ * @param  array<string, string>  $entries
+ */
+function zipWith(array $entries): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'ftr-zip');
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::OVERWRITE);
+
+    foreach ($entries as $name => $content) {
+        $zip->addFromString($name, $content);
+    }
+
+    $zip->close();
+    $bytes = (string) file_get_contents($path);
+    unlink($path);
+
+    return $bytes;
+}

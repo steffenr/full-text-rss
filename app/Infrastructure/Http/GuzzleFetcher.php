@@ -271,7 +271,7 @@ final readonly class GuzzleFetcher implements Fetcher
             effectiveUrl: $current,
             status: $status,
             headers: $headers,
-            body: $this->decoder->toUtf8($body, $headers),
+            body: $options->raw ? $body : $this->decoder->toUtf8($body, $headers),
             contentType: $response->header('Content-Type'),
         );
     }

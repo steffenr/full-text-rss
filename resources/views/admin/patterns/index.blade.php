@@ -12,6 +12,7 @@
         <form method="get" action="{{ route('admin.patterns.index') }}" role="search" class="flex items-end gap-2">
             <x-field name="q" label="Search hosts" type="search" :value="$query" class="w-56" />
         </form>
+        <a href="{{ route('admin.patterns.import') }}" class="inline-flex h-10 items-center rounded-md border border-line-strong px-3.5 text-sm font-semibold hover:border-ink-muted">Import upstream</a>
         <form method="get" action="{{ route('admin.patterns.create') }}" class="flex items-end gap-2">
             <x-field name="host" label="New pattern for host" placeholder="example.com" class="w-56" />
             <button type="submit" class="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong">Create</button>

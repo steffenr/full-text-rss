@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\GenerateFeed\FeedSettings;
+use App\Application\ManagePatterns\ImportPatterns;
 use App\Domain\Extraction\ArticleExtractor;
 use App\Domain\Extraction\Extractor;
 use App\Domain\Extraction\MultiPageAssembler;
@@ -27,5 +28,6 @@ final class DomainServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(FeedSettings::class, fn (): FeedSettings => FeedSettings::fromConfig(config()->array('fulltext')));
+        $this->app->bind(ImportPatterns::class, fn (): ImportPatterns => new ImportPatterns(config()->string('site-patterns.standard_path')));
     }
 }

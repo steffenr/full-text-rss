@@ -204,3 +204,15 @@ it('builds a page from inline html', function (): void {
         ->and((string) $page->effectiveUrl)->toBe('https://x.test/a')
         ->and($page->contentType)->toBe('text/html; charset=UTF-8');
 });
+
+it('returns binary bodies untouched in raw mode', function (): void {
+    $bytes = "PK\x03\x04\x00\xFF\xFE\x01binary\x00";
+    Http::fake(['*' => Http::response($bytes, 200, ['Content-Type' => 'application/zip'])]);
+
+    $raw = publicFetcher()->fetch(Url::fromUserInput('https://a.test/x.zip'), new FetchOptions(raw: true));
+    $decoded = publicFetcher()->fetch(Url::fromUserInput('https://a.test/x.zip'));
+
+    expect($raw)->toBeInstanceOf(FetchedPage::class)
+        ->and($raw->body)->toBe($bytes)
+        ->and($decoded->body)->not->toBe($bytes);
+});
