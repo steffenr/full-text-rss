@@ -50,7 +50,7 @@ final class FeedController extends Controller
             return PlainTextError::make('Invalid JSONP callback');
         }
 
-        if ($feed->debug !== DebugMode::Off && $gate->debugAllowed()) {
+        if ($feed->debug !== DebugMode::Off && $gate->debugAllowed($request)) {
             return match ($feed->debug) {
                 DebugMode::RawHtml => self::plain($inspector->raw($feed)),
                 DebugMode::ParsedHtml => self::plain($inspector->parsed($feed)),

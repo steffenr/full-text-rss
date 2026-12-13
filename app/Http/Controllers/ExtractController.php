@@ -61,7 +61,7 @@ final class ExtractController extends Controller
             return PlainTextError::make('Invalid JSONP callback');
         }
 
-        if ($extract->feed->debug !== DebugMode::Off && $gate->debugAllowed()) {
+        if ($extract->feed->debug !== DebugMode::Off && $gate->debugAllowed($request)) {
             return match ($extract->feed->debug) {
                 DebugMode::RawHtml => FeedController::plain($inspector->raw($extract->feed)),
                 DebugMode::ParsedHtml => FeedController::plain($inspector->parsed($extract->feed)),

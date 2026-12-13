@@ -79,13 +79,18 @@ final readonly class FeedGate
     }
 
     /**
-     * `fulltext.debug`: true or "user" lets anyone see diagnostics; false
-     * (and "admin" until admin sessions exist) hides them.
+     * `fulltext.debug`: true or "user" lets anyone see diagnostics, "admin"
+     * only a logged-in admin session, false nobody.
      */
-    public function debugAllowed(): bool
+    public function debugAllowed(Request $http): bool
     {
         $setting = config('fulltext.debug');
+        $setting = is_string($setting) ? mb_strtolower($setting) : $setting;
 
-        return $setting === true || (is_string($setting) && in_array(mb_strtolower($setting), ['user', 'true', '1', 'yes'], true));
+        if ($setting === 'admin') {
+            return $http->hasSession() && $http->session()->get(config()->string('admin.session_key')) === true;
+        }
+
+        return $setting === true || in_array($setting, ['user', 'true', '1', 'yes'], true);
     }
 }

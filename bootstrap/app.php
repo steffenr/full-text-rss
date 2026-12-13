@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             Route::middleware(['web', AddRobotsHeader::class, AddCorsHeader::class])->group(base_path('routes/legacy.php'));
+            Route::middleware(['web', AddRobotsHeader::class])->prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

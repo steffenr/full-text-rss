@@ -73,7 +73,7 @@ final class BuilderController extends Controller
             ], $result->feed->items),
             'rss' => $rss->write($result->feed),
             'json' => $this->prettyJson($json->write($result->feed)),
-            'debug' => $gate->debugAllowed() ? FeedController::diagnostics($result) : null,
+            'debug' => $gate->debugAllowed($request) ? FeedController::diagnostics($result) : null,
         ]);
     }
 
