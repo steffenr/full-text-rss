@@ -44,10 +44,10 @@ final readonly class MetadataExtractor
 
         return new ArticleMetadata(
             title: $this->clean($jsonLd['headline'] ?? null)
-                ?? $openGraph['og_title']
-                ?? $twitter['twitter_title']
+                ?? $this->withoutSiteName($openGraph['og_title'])
+                ?? $this->withoutSiteName($twitter['twitter_title'])
                 ?? $doc->text('//h1')
-                ?? $doc->text('//title'),
+                ?? $this->withoutSiteName($doc->text('//title')),
             author: $this->jsonLdAuthor($jsonLd['author'] ?? null)
                 ?? $this->meta($doc, 'author')
                 ?? $this->byline($doc),
@@ -241,6 +241,23 @@ final readonly class MetadataExtractor
         $url = $this->resolver->resolve($base, $reference);
 
         return $url instanceof Url ? (string) $url : null;
+    }
+
+    /**
+     * Page titles usually end in the site name ("Story | Site", "Story - Site").
+     * The last segment is dropped when it is short (≤ 4 words) and more than
+     * four words remain (the Readability rule: shorter remainders are usually
+     * not the headline); anything else is kept as written.
+     */
+    private function withoutSiteName(?string $title): ?string
+    {
+        if ($title === null || preg_match('/^(.+)\s+(?:\||-|–|—|::|»|·)\s+([^|–—»·]+?)$/u', $title, $parts) !== 1) {
+            return $title;
+        }
+
+        $words = static fn (string $text): int => count(preg_split('/\s+/u', trim($text)) ?: []);
+
+        return $words($parts[2]) <= 4 && $words($parts[1]) > 4 ? trim($parts[1]) : $title;
     }
 
     private function clean(mixed $value): ?string

@@ -93,3 +93,25 @@ it('absolutises a relative og image', function (): void {
     expect(metadataOf('<meta property="og:image" content="/img/x.png">')->openGraph['og_image'])
         ->toBe('https://x.test/img/x.png');
 });
+
+it('drops a trailing site name from page titles', function (string $head, string $expected): void {
+    expect(metadataOf("<html><head>{$head}</head><body><p>x</p></body></html>")->title)->toBe($expected);
+})->with([
+    'pipe' => ['<title>PEP 20 – The Zen of Python | peps.python.org</title>', 'PEP 20 – The Zen of Python'],
+    'hyphen' => ['<meta property="og:title" content="Go Slices: usage and internals - The Go Programming Language">', 'Go Slices: usage and internals'],
+    'em dash' => ['<meta name="twitter:title" content="Why caching matters for small sites — Example Weekly">', 'Why caching matters for small sites'],
+    'raquo' => ['<title>Release notes for version two » Docs</title>', 'Release notes for version two'],
+    'only the last segment' => ['<title>Rust 1.0 - the road so far - Rust Blog</title>', 'Rust 1.0 - the road so far'],
+    'too short a remainder' => ['<title>Home | Example</title>', 'Home | Example'],
+    'four words stay whole' => ['<title>Go maps in action - The Go Programming Language</title>', 'Go maps in action - The Go Programming Language'],
+    'mdn style stays whole' => ['<title>HTTP caching - HTTP | MDN</title>', 'HTTP caching - HTTP | MDN'],
+    'long tail is kept' => ['<title>Breaking news - the city council votes on the new budget tonight</title>', 'Breaking news - the city council votes on the new budget tonight'],
+    'no separator' => ['<title>A plain title</title>', 'A plain title'],
+    'hyphenated word' => ['<title>Just-in-time compilers explained simply</title>', 'Just-in-time compilers explained simply'],
+]);
+
+it('keeps json-ld headlines untouched', function (): void {
+    $html = '<html><head><script type="application/ld+json">{"@type":"NewsArticle","headline":"Markets rally - analysts react | live"}</script></head><body><p>x</p></body></html>';
+
+    expect(metadataOf($html)->title)->toBe('Markets rally - analysts react | live');
+});
