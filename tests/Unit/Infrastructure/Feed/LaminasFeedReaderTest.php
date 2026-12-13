@@ -104,3 +104,18 @@ it('throws a typed exception for unparseable xml', function (string $body): void
     'empty' => [''],
     'html' => ['<html><body>not a feed</body></html>'],
 ]);
+
+it('reads feeds that declare a doctype without loading it', function (): void {
+    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss091-doctype.xml')));
+
+    expect($feed->title)->toBe('Old School Feed')
+        ->and($feed->items)->toHaveCount(1)
+        ->and($feed->items[0]->title)->toBe('Doctype Item');
+});
+
+it('refuses doctypes that declare entities', function (): void {
+    $path = (string) tempnam(sys_get_temp_dir(), 'feed');
+    file_put_contents($path, '<?xml version="1.0"?><!DOCTYPE rss [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><rss version="2.0"><channel><title>&xxe;</title><item><title>x</title><link>https://a.example/x</link></item></channel></rss>');
+
+    expect(fn (): ParsedFeed => new LaminasFeedReader()->read(pageFrom($path)))->toThrow(FeedParseFailed::class);
+});

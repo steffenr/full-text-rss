@@ -43,7 +43,7 @@ final readonly class LaminasFeedReader implements FeedReader
         }
 
         try {
-            $feed = Reader::importString($page->body);
+            $feed = Reader::importString(self::withoutExternalDoctype($page->body));
         } catch (Throwable $exception) {
             throw FeedParseFailed::because($exception->getMessage(), $exception);
         }
@@ -62,6 +62,16 @@ final readonly class LaminasFeedReader implements FeedReader
             ttl: $this->ttl($feed),
             items: $this->items($feed, $base),
         );
+    }
+
+    /**
+     * Laminas refuses every DOCTYPE. Old RSS 0.91 feeds carry an external one
+     * (no internal subset, so no entity declarations); dropping it is safe.
+     * A DOCTYPE with an internal subset (`[`) is left in place and rejected.
+     */
+    private static function withoutExternalDoctype(string $xml): string
+    {
+        return preg_replace('/\A(\xEF\xBB\xBF)?((?:\s*(?:<\?[^>]*\?>|<!--.*?-->))*)\s*<!DOCTYPE\s[^\[>]*>/is', '$1$2', $xml, 1) ?? $xml;
     }
 
     /**
