@@ -55,5 +55,5 @@ it('lets admins see diagnostics when debug is admin-only', function (): void {
     $url = '/makefulltextfeed.php?debug=1&url='.urlencode('https://x.test/a');
 
     $this->get($url)->assertSee('<rss', false);
-    $this->actingAsAdmin()->get($url)->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+    $this->withCookie((string) config('session.cookie'), adminSessionCookieValue())->get($url)->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
 });

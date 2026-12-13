@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AddCorsHeader;
 use App\Http\Middleware\AddRobotsHeader;
+use App\Http\Middleware\StartSessionForDebug;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -16,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::middleware(['web', AddRobotsHeader::class, AddCorsHeader::class])->group(base_path('routes/legacy.php'));
+            Route::middleware([EncryptCookies::class, StartSessionForDebug::class, SubstituteBindings::class, AddRobotsHeader::class, AddCorsHeader::class])->group(base_path('routes/legacy.php'));
             Route::middleware(['web', AddRobotsHeader::class])->prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
         },
     )

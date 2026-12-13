@@ -146,3 +146,21 @@ it('adds cors headers when enabled', function (): void {
     config(['fulltext.cors' => true]);
     $this->get(feedUrl())->assertHeader('Access-Control-Allow-Origin', '*');
 });
+
+it('sends no cookies with public responses', function (string $path): void {
+    $response = $this->get(feedUrl('', $path));
+
+    $response->assertOk();
+    expect($response->headers->getCookies())->toBe([])
+        ->and($response->headers->has('Set-Cookie'))->toBeFalse();
+})->with(['/makefulltextfeed.php', '/extract.php', '/feed']);
+
+it('reads an existing admin session cookie for debug=admin', function (): void {
+    config(['fulltext.debug' => 'admin']);
+    $id = adminSessionCookieValue();
+
+    $this->get(feedUrl('debug=1'))->assertHeader('Content-Type', 'text/xml; charset=UTF-8');
+    $this->withCookie((string) config('session.cookie'), $id)
+        ->get(feedUrl('debug=1'))
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+});

@@ -53,3 +53,20 @@ function zipWith(array $entries): string
 
     return $bytes;
 }
+
+/**
+ * A persisted admin session (file driver in a temp dir) and its cookie value,
+ * for routes that load sessions only from an incoming cookie.
+ */
+function adminSessionCookieValue(): string
+{
+    $sessions = sys_get_temp_dir().'/ftr-sessions-'.bin2hex(random_bytes(4));
+    mkdir($sessions);
+    config(['session.driver' => 'file', 'session.files' => $sessions]);
+    $store = app('session')->driver();
+    $store->put((string) config('admin.session_key'), true);
+    $store->save();
+    app('session')->forgetDrivers();
+
+    return $store->getId();
+}
