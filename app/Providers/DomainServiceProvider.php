@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Domain\Extraction\ArticleExtractor;
 use App\Domain\Extraction\Extractor;
+use App\Domain\Extraction\MultiPageAssembler;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -16,5 +18,10 @@ final class DomainServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ArticleExtractor::class, Extractor::class);
+
+        $this->app->bind(MultiPageAssembler::class, fn (Application $app): MultiPageAssembler => new MultiPageAssembler(
+            $app->make(ArticleExtractor::class),
+            max(1, config()->integer('security.max_pages')),
+        ));
     }
 }
