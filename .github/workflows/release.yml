@@ -1,0 +1,92 @@
+name: Release
+
+# One-click release. Actions -> "Release" -> "Run workflow", pick patch/minor/major. It:
+#   1. runs the full CI (ci.yml); nothing is tagged unless it passes
+#   2. takes the highest release tag, bumps it (scripts/next-version.sh) and creates the
+#      annotated tag vX.Y.Z on main. The tag is the only place the version lives; the Docker
+#      image gets it as a build argument and reports it on /health.
+#   3. publishes the GitHub release with generated notes, using the PAT, so the `release:
+#      published` event also reaches docker-publish.yml (the built-in GITHUB_TOKEN never starts
+#      another workflow)
+#
+# Requires the repository secret RELEASE_PAT: a fine-grained PAT with Contents: Read & write on
+# this repository (classic: `repo` scope). The default GITHUB_TOKEN cannot be used: tags and
+# releases it makes do not trigger further workflows.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Semantic version bump'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+# One release at a time: a second run waits instead of racing for the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Checks
+    # Releases are cut from main only.
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Tag and publish
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # full history + tags so existing releases are detected
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PAT }}
+
+      - name: Check release token
+        shell: bash
+        env:
+          RELEASE_PAT: ${{ secrets.RELEASE_PAT }}
+        run: |
+          if [ -z "$RELEASE_PAT" ]; then
+            echo "::error::Repository secret RELEASE_PAT is not set (see the header of this workflow)."
+            exit 1
+          fi
+
+      - name: Compute next version
+        id: version
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: scripts/next-version.sh "$BUMP" >> "$GITHUB_OUTPUT"
+
+      - name: Create and push the tag
+        shell: bash
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release ${NEXT}"
+          git push origin "refs/tags/${TAG}"
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          # the PAT again: a release created with GITHUB_TOKEN would not trigger docker-publish.yml
+          GH_TOKEN: ${{ secrets.RELEASE_PAT }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag

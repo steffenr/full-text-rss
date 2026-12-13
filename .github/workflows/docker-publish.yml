@@ -1,0 +1,142 @@
+name: Docker image
+
+# Publishes the image whenever a release is published (release.yml tags and creates the release).
+# Manual runs can republish an existing tag, e.g. after a base-image fix.
+#
+# Image name: <Docker Hub user>/full-text-rss. Tags per release: the version (0.2.0), major.minor
+# (0.2) and, for full releases only, latest. The image reports the tag's version (build arg
+# VERSION, shown on /health).
+#
+# Requires the repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (Docker Hub -> Account
+# settings -> Personal access tokens, read/write). A run without them stops at the credentials
+# guard below; nothing else in the repo depends on this workflow.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish (e.g. v0.2.0)'
+        required: true
+
+permissions:
+  contents: read
+
+# A second run for the same tag waits instead of pushing the same tags in parallel.
+concurrency:
+  group: docker-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Build and push
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/full-text-rss
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      PRERELEASE: ${{ github.event.release.prerelease || 'false' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      # amd64 for servers/NAS/desktop, arm64 for Raspberry Pi and Apple silicon hosts.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Fail with a readable message instead of "unauthorized" from the login step.
+      - name: Check Docker Hub credentials
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          missing=0
+          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret ${name} is not set (see the header of this workflow)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Compute image tags
+        id: tags
+        shell: bash
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag ${TAG} is not a version tag like v0.2.0"
+            exit 1
+          fi
+          MINOR="$(echo "$VERSION" | cut -d. -f1,2)"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          {
+            echo "tags<<EOF"
+            echo "${IMAGE_NAME}:${VERSION}"
+            # a prerelease (0.2.0-rc1) must move neither the 0.2 line nor latest
+            if [ "$PRERELEASE" != "true" ]; then
+              echo "${IMAGE_NAME}:${MINOR}"
+              echo "${IMAGE_NAME}:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Publishing ${IMAGE_NAME} ${VERSION} (prerelease: ${PRERELEASE})"
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          # the version /health reports (see the Dockerfile)
+          build-args: |
+            VERSION=${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.title=Full-Text RSS
+            org.opencontainers.image.description=Turns partial RSS/Atom feeds and article URLs into full-text feeds
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # A push that quietly produced a single-architecture image is the failure this guards
+      # against: the manifest list has to name every platform in `platforms:` above.
+      - name: Verify the published manifest
+        shell: bash
+        env:
+          PLATFORMS: linux/amd64,linux/arm64
+        run: |
+          PUBLISHED=$(docker buildx imagetools inspect "${IMAGE_NAME}:${VERSION}" --format '{{json .Manifest}}' \
+            | jq -r '.manifests[]? | "\(.platform.os)/\(.platform.architecture)"' | sort -u)
+          echo "Published platforms:"; echo "$PUBLISHED"
+          missing=0
+          for p in ${PLATFORMS//,/ }; do
+            if ! grep -qx "$p" <<< "$PUBLISHED"; then
+              echo "::error::${IMAGE_NAME}:${VERSION} has no ${p} image (single-arch manifest list?)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Summary
+        shell: bash
+        env:
+          PUBLISHED_TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          {
+            echo "### Published ${IMAGE_NAME}"
+            echo '```'
+            echo "${PUBLISHED_TAGS}"
+            echo '```'
+            echo "Platforms: linux/amd64, linux/arm64"
+          } >> "$GITHUB_STEP_SUMMARY"
