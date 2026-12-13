@@ -24,3 +24,7 @@ site_config/standard/version.json
 tests
 docs
 *.log
+
+# Developer tooling for the parity suite: not needed at runtime
+app/Application/Parity
+app/Console/Commands/CaptureParityFixtures.php

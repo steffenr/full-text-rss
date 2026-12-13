@@ -26,7 +26,9 @@ return [
 
     'upstream_archive' => (string) env(
         'FTR_UPSTREAM_ARCHIVE',
-        'https://github.com/fivefilters/ftr-site-config/archive/refs/heads/master.zip',
+        // Pinned to a reviewed commit so a compromised upstream branch cannot change patterns unseen.
+        // Bump the commit to take newer patterns, or set FTR_UPSTREAM_ARCHIVE to follow `master`.
+        'https://github.com/fivefilters/ftr-site-config/archive/4bfbd09d3c25dc91510865c2feee83d6e7e80221.zip',
     ),
 
 ];

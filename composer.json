@@ -4,7 +4,7 @@
     "type": "project",
     "description": "Extracts the full text of articles from feeds and pages and republishes them as RSS 2.0 or JSON.",
     "keywords": ["rss", "feed", "full-text", "extraction", "reader-mode"],
-    "license": "MIT",
+    "license": "AGPL-3.0-only",
     "require": {
         "php": "^8.5",
         "laminas/laminas-feed": "^2.27",
