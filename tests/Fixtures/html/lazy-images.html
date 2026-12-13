@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<body>
+<div class="gallery">
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="../../img/a.jpg" alt="First" width="640" height="480" class="lazy" onload="x()">
+  <img src="/img/b.jpg" srcset="/img/b-1x.jpg 1x, javascript:alert(1) 2x" sizes="100vw" alt="Second">
+  <img data-original="img/c.jpg" srcset="img/c-small.jpg 480w, /img/c-large.jpg 1024w" alt="Third">
+  <img data-lazy-src="//cdn.example.net/d.jpg" alt="Fourth">
+  <img src="javascript:alert(1)" alt="Fifth">
+</div>
+<picture><source srcset="/img/e.webp" type="image/webp"><img src="/img/e.jpg" alt="Sixth"></picture>
+</body>
+</html>

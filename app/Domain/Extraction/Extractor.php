@@ -21,6 +21,9 @@ final readonly class Extractor implements ArticleExtractor
     public function __construct(
         private MetadataExtractor $metadata = new MetadataExtractor,
         private BodyDetector $detector = new BodyDetector,
+        private ContentCleaner $cleaner = new ContentCleaner,
+        private ImageNormalizer $images = new ImageNormalizer,
+        private LinkHandler $links = new LinkHandler,
     ) {}
 
     public function extract(FetchedPage $page, SitePattern $pattern, ExtractionOptions $options): ExtractionResult
@@ -39,13 +42,18 @@ final readonly class Extractor implements ArticleExtractor
         $metadata = $this->metadata->extract($doc, $page->effectiveUrl);
         $body = $this->detectBody($doc);
 
+        if ($body instanceof DOMNode) {
+            $debug[] = 'body: '.$body->nodeName;
+            $this->cleaner->clean($doc, $body);
+            $this->images->normalise($doc, $body, $page->effectiveUrl, $options->images);
+            $this->links->handle($doc, $body, $options->links, $page->effectiveUrl);
+        }
+
         if (! $body instanceof DOMNode || $this->wordCount($body->textContent) === 0) {
             $debug[] = 'no body found';
 
             return $this->failed($metadata, $debug);
         }
-
-        $debug[] = 'body: '.$body->nodeName;
 
         return new ExtractionResult(
             success: true,

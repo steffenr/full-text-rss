@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "tests/Fixtures/html/boilerplate.html"
+        ],
+        "createdAt": "2026-12-13T11:53:38.718Z",
+        "reason": "Claude: extraction test fixture that intentionally contains inline styles to be stripped; never rendered"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "tests/Fixtures/html/lazy-images.html"
+        ],
+        "createdAt": "2026-12-13T11:53:38.738Z",
+        "reason": "Claude: extraction test fixture that intentionally contains lazy-load placeholders and unusable image sources; never rendered"
+      }
+    ]
+  }
+}

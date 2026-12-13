@@ -75,3 +75,24 @@ it('auto-detects the article body', function (): void {
         ->not->toContain('Most read')
         ->not->toContain('Privacy');
 });
+
+it('cleans the body and absolutises images and links', function (): void {
+    $html = '<article><p>Lead paragraph, long enough to be the article body, with commas, and words.</p>'
+        .'<script>evil()</script><p>See <a href="/more">more</a>.</p><img src="pic.jpg" alt="p"></article>';
+
+    $result = app(Extractor::class)->extract(pageFromHtml($html, 'https://x.test/dir/a'), SitePattern::empty(), defaultOptions());
+
+    expect($result->bodyHtml)->not->toContain('evil()')
+        ->toContain('href="https://x.test/more"')
+        ->toContain('src="https://x.test/dir/pic.jpg"');
+});
+
+it('honours the images and links options', function (): void {
+    $html = '<article><p>Lead paragraph, long enough to be the article body, with commas, and words.</p>'
+        .'<p>See <a href="/more">more</a>.</p><img src="pic.jpg" alt="p"></article>';
+    $options = new ExtractionOptions(LinkMode::Remove, false, false);
+
+    $result = app(Extractor::class)->extract(pageFromHtml($html), SitePattern::empty(), $options);
+
+    expect($result->bodyHtml)->not->toContain('<img')->not->toContain('<a ')->toContain('See more.');
+});
