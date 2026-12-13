@@ -1,0 +1,3 @@
+# applied to every site
+strip: //nav
+strip_id_or_class: share

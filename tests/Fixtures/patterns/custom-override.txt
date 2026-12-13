@@ -1,0 +1,3 @@
+# local override
+body: //article
+prune: no

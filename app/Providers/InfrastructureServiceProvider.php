@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Domain\Feed\FeedReader;
 use App\Domain\Http\Fetcher;
+use App\Domain\SitePattern\PatternRepository;
 use App\Domain\Url\HostResolver;
 use App\Domain\Url\SsrfGuard;
 use App\Domain\Url\UrlResolver;
@@ -14,6 +15,7 @@ use App\Infrastructure\Http\CharsetDecoder;
 use App\Infrastructure\Http\DnsHostResolver;
 use App\Infrastructure\Http\GuzzleFetcher;
 use App\Infrastructure\Http\ProxyRegistry;
+use App\Infrastructure\Patterns\FilesystemPatternRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,9 +46,32 @@ final class InfrastructureServiceProvider extends ServiceProvider
             config()->boolean('fulltext.allow_proxy_override'),
         ));
 
+        $this->app->scoped(PatternRepository::class, fn (): FilesystemPatternRepository => new FilesystemPatternRepository(
+            config()->string('site-patterns.standard_path'),
+            config()->string('site-patterns.custom_path'),
+            self::stringMap(config()->array('fulltext.fingerprints')),
+        ));
+
         $this->app->singleton(FeedReader::class, fn (): LaminasFeedReader => new LaminasFeedReader(
             new UrlResolver,
             config()->integer('fulltext.hard_max_entries'),
         ));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $values
+     * @return array<string, string>
+     */
+    private static function stringMap(array $values): array
+    {
+        $map = [];
+
+        foreach ($values as $key => $value) {
+            if (is_string($key) && is_string($value)) {
+                $map[$key] = $value;
+            }
+        }
+
+        return $map;
     }
 }
