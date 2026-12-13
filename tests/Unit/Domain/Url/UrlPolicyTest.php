@@ -15,6 +15,25 @@ it('matches allow and block lists on substrings', function (): void {
         ->toThrow(BlockedUrl::class);
 });
 
+it('does not let another host satisfy the allow list', function (string $url): void {
+    $policy = new UrlPolicy(['example.com'], [], 'blocked');
+
+    expect(fn () => $policy->assertAllowed(Url::fromUserInput($url)))->toThrow(BlockedUrl::class);
+})->with([
+    'https://evil.test/?x=example.com',
+    'https://example.com.evil.test/a',
+    'https://notexample.com/a',
+    'https://evil.test/example.com/a',
+]);
+
+it('matches host and path prefixes', function (): void {
+    $policy = new UrlPolicy(['https://example.com/news'], [], 'blocked');
+
+    $policy->assertAllowed(Url::fromUserInput('https://example.com/news/today'));
+
+    expect(fn () => $policy->assertAllowed(Url::fromUserInput('https://example.com/shop')))->toThrow(BlockedUrl::class);
+});
+
 it('blocks whenever a blocked fragment appears', function (): void {
     $policy = new UrlPolicy([], ['ads.example.com'], 'nope');
 

@@ -31,7 +31,7 @@ final readonly class PageInspector
         }
 
         $url = Url::fromUserInput($request->url);
-        $page = $this->fetcher->fetch($url, new FetchOptions(headers: $this->patterns->resolve($url)->httpHeader));
+        $page = $this->fetcher->fetch($url, new FetchOptions(headers: $this->patterns->resolve($url)->httpHeader, enforcePolicy: true));
 
         return $page instanceof FetchedPage ? $page->body : sprintf('fetch failed: %s %s', $page->reason, $page->message);
     }

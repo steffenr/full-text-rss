@@ -11,6 +11,7 @@ use App\Domain\Http\FetchOptions;
 use App\Domain\Url\BlockedUrl;
 use App\Domain\Url\SsrfGuard;
 use App\Domain\Url\Url;
+use App\Domain\Url\UrlPolicy;
 use App\Domain\Url\UrlResolver;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
@@ -59,9 +60,10 @@ final readonly class GuzzleFetcher implements Fetcher
         array $config,
         private CookieJarFactory $cookies = new CookieJarFactory,
         private UrlResolver $resolver = new UrlResolver,
+        private ?UrlPolicy $policy = null,
     ) {
         $this->maxRedirects = self::int($config, 'max_redirects', 5);
-        $this->maxBytes = self::int($config, 'max_bytes', 10 * 1024 * 1024);
+        $this->maxBytes = self::int($config, 'max_bytes', 5 * 1024 * 1024);
         $this->connectTimeout = self::int($config, 'connect_timeout', 5);
         $this->timeout = self::int($config, 'timeout', 20);
         $this->concurrency = self::int($config, 'concurrency', 6);
@@ -88,7 +90,7 @@ final readonly class GuzzleFetcher implements Fetcher
         $pending = [];
 
         foreach ($urls as $key => $url) {
-            $failure = $this->check($url);
+            $failure = $this->check($url, $options);
 
             if ($failure instanceof FetchFailure) {
                 $results[$key] = $failure;
@@ -140,7 +142,7 @@ final readonly class GuzzleFetcher implements Fetcher
 
     private function follow(Url $requested, Url $current, FetchOptions $options, CookieJar $jar, int $redirects): FetchedPage|FetchFailure
     {
-        $failure = $this->check($current);
+        $failure = $this->check($current, $options);
 
         if ($failure instanceof FetchFailure) {
             return $failure;
@@ -174,8 +176,16 @@ final readonly class GuzzleFetcher implements Fetcher
     /**
      * Policy checks that must pass before a socket is opened.
      */
-    private function check(Url $url): ?FetchFailure
+    private function check(Url $url, FetchOptions $options): ?FetchFailure
     {
+        if ($options->enforcePolicy && $this->policy instanceof UrlPolicy) {
+            try {
+                $this->policy->assertAllowed($url);
+            } catch (BlockedUrl $exception) {
+                return new FetchFailure('blocked', $exception->getMessage());
+            }
+        }
+
         if (! in_array($this->port($url), $this->allowedPorts, true)) {
             return new FetchFailure('blocked', sprintf('Port %d is not allowed', $this->port($url)));
         }

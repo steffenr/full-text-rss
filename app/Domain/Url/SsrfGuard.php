@@ -32,8 +32,9 @@ final class SsrfGuard
 
     /** @var list<array{string, int}> */
     private const array RESERVED_V6 = [
-        ['::', 128],
-        ['::1', 128],
+        ['100::', 64],
+        ['2001::', 32],
+        ['2001:db8::', 32],
         ['fc00::', 7],
         ['fe80::', 10],
         ['ff00::', 8],
@@ -87,6 +88,10 @@ final class SsrfGuard
             $packed = substr($packed, 12);
         }
 
+        if (strlen($packed) === 16) {
+            $packed = self::embeddedIpv4($packed) ?? $packed;
+        }
+
         if ($this->allowPrivate) {
             return true;
         }
@@ -100,6 +105,20 @@ final class SsrfGuard
         }
 
         return true;
+    }
+
+    /**
+     * The IPv4 address that NAT64 (64:ff9b::/96), 6to4 (2002::/16) or an
+     * IPv4-compatible address (::/96, which also covers `::` and `::1`)
+     * carries, so the IPv4 ranges decide instead of the wrapper.
+     */
+    private static function embeddedIpv4(string $packed): ?string
+    {
+        if (str_starts_with($packed, "\0\x64\xff\x9b".str_repeat("\0", 8)) || str_starts_with($packed, str_repeat("\0", 12))) {
+            return substr($packed, 12);
+        }
+
+        return str_starts_with($packed, "\x20\x02") ? substr($packed, 2, 4) : null;
     }
 
     private static function inCidr(string $packed, string $network, int $prefix): bool

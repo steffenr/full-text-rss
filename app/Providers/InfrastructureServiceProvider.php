@@ -12,6 +12,7 @@ use App\Domain\Http\Fetcher;
 use App\Domain\SitePattern\PatternRepository;
 use App\Domain\Url\HostResolver;
 use App\Domain\Url\SsrfGuard;
+use App\Domain\Url\UrlPolicy;
 use App\Domain\Url\UrlResolver;
 use App\Infrastructure\Cache\LaravelFeedCache;
 use App\Infrastructure\Feed\LaminasFeedReader;
@@ -44,6 +45,7 @@ final class InfrastructureServiceProvider extends ServiceProvider
             $app->make(SsrfGuard::class),
             new CharsetDecoder,
             config()->array('security'),
+            policy: $app->make(UrlPolicy::class),
         ));
 
         $this->app->singleton(ProxyRegistry::class, fn (): ProxyRegistry => new ProxyRegistry(

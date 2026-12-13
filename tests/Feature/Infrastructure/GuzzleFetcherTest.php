@@ -8,6 +8,7 @@ use App\Domain\Http\FetchFailure;
 use App\Domain\Http\FetchOptions;
 use App\Domain\Url\SsrfGuard;
 use App\Domain\Url\Url;
+use App\Domain\Url\UrlPolicy;
 use App\Infrastructure\Http\CharsetDecoder;
 use App\Infrastructure\Http\GuzzleFetcher;
 use Illuminate\Http\Client\ConnectionException;
@@ -52,6 +53,25 @@ it('follows redirects only within policy and reports the effective url', functio
         ->and((string) $result->requestedUrl)->toBe('http://a.test/start')
         ->and($result->body)->toBe('<html>ok</html>')
         ->and($result->contentType)->toBe('text/html; charset=UTF-8');
+});
+
+it('applies the allow list to every redirect hop when asked to', function (): void {
+    Http::fake([
+        'http://a.test/*' => Http::response('', 302, ['Location' => 'http://other.test/final']),
+        '*' => Http::response('secret'),
+    ]);
+    $fetcher = new GuzzleFetcher(
+        new SsrfGuard(new FixedResolver(['93.184.216.34'])),
+        new CharsetDecoder,
+        (array) config('security'),
+        policy: new UrlPolicy(['a.test'], [], 'blocked'),
+    );
+
+    $result = $fetcher->fetch(Url::fromUserInput('http://a.test/start'), new FetchOptions(enforcePolicy: true));
+
+    expect($result)->toBeInstanceOf(FetchFailure::class)
+        ->and($result->reason)->toBe('blocked');
+    Http::assertSentCount(1);
 });
 
 it('blocks a redirect into loopback before connecting', function (): void {

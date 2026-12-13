@@ -379,6 +379,7 @@ final readonly class GenerateFeedHandler
         return new FetchOptions(
             headers: $pattern->httpHeader,
             proxy: $this->proxies->resolve($run->request->proxy),
+            enforcePolicy: true,
         );
     }
 

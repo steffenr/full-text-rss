@@ -22,7 +22,20 @@ it('rejects private and loopback addresses', function (string $ip): void {
     'fc00::1',
     'fe80::1',
     '::ffff:127.0.0.1',
+    '::',
+    '::7f00:1',
+    '64:ff9b::7f00:1',
+    '64:ff9b::a00:1',
+    '2002:7f00:1::',
+    '2002:c0a8:101::1',
+    '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+    '100::1',
+    '2001:db8::1',
 ]);
+
+it('accepts NAT64 and 6to4 addresses that wrap a public IPv4', function (string $ip): void {
+    expect(new SsrfGuard(new FixedResolver([$ip]))->isPublicIp($ip))->toBeTrue();
+})->with(['64:ff9b::5db8:d822', '2002:5db8:d822::1']);
 
 it('accepts public addresses', function (string $ip): void {
     expect(new SsrfGuard(new FixedResolver(['93.184.216.34']))->isPublicIp($ip))->toBeTrue();
