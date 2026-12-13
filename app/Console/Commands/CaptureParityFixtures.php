@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Application\Parity\ParityExpectation;
+use App\Domain\Url\Url;
+use App\Domain\Url\UrlResolver;
 use App\Infrastructure\Http\CharsetDecoder;
+use App\Infrastructure\Http\MetaRefresh;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use JsonException;
 use RuntimeException;
@@ -82,11 +86,7 @@ final class CaptureParityFixtures extends Command
             throw new RuntimeException('not an http(s) URL');
         }
 
-        $page = Http::timeout(30)->get($url);
-
-        if (! $page->successful()) {
-            throw new RuntimeException('page returned HTTP '.$page->status());
-        }
+        $page = $this->fetchFollowingRefresh($url);
 
         $legacy = Http::timeout(120)->get($oracle.'/extract.php?url='.rawurlencode($url));
 
@@ -96,6 +96,11 @@ final class CaptureParityFixtures extends Command
 
         /** @var array<string, mixed> $data */
         $data = $legacy->json();
+
+        if ($this->text($this->field($data, 'content') ?? '') === '') {
+            throw new RuntimeException('oracle extracted no content; not a usable reference');
+        }
+
         $slug = $this->slug($url);
         $dir = $out.'/'.$slug;
 
@@ -119,6 +124,32 @@ final class CaptureParityFixtures extends Command
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n");
 
         return $slug;
+    }
+
+    /**
+     * The page, following up to five `<meta http-equiv="refresh">` redirect
+     * pages the way the fetcher does, so the stored page is the article.
+     */
+    private function fetchFollowingRefresh(string $url): Response
+    {
+        $resolver = new UrlResolver;
+
+        for ($hop = 0; ; $hop++) {
+            $page = Http::timeout(30)->get($url);
+
+            if (! $page->successful()) {
+                throw new RuntimeException('page returned HTTP '.$page->status());
+            }
+
+            $target = $hop < 5 ? MetaRefresh::target($page->body()) : null;
+            $next = $target === null ? null : $resolver->resolve(Url::fromString($url), $target);
+
+            if (! $next instanceof Url) {
+                return $page;
+            }
+
+            $url = (string) $next;
+        }
     }
 
     /**

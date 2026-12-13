@@ -247,3 +247,50 @@ it('advertises only encodings it can bound and disables transparent decoding', f
 
     Http::assertSent(fn (Request $request): bool => $request->header('Accept-Encoding') === ['gzip, deflate']);
 });
+
+it('follows a meta refresh redirect page like an http redirect', function (): void {
+    Http::fake([
+        'old.test/*' => Http::response('<!doctype html><html><head><title>Redirect</title><meta http-equiv="refresh" content="0; url=https://new.test/post"></head><body><a href="https://new.test/post">moved</a></body></html>', 200, ['Content-Type' => 'text/html']),
+        'new.test/*' => Http::response('<html><body><article>The real article</article></body></html>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    $page = publicFetcher()->fetch(Url::fromUserInput('https://old.test/2015/post.html'));
+
+    expect($page)->toBeInstanceOf(FetchedPage::class)
+        ->and((string) $page->effectiveUrl)->toBe('https://new.test/post')
+        ->and((string) $page->requestedUrl)->toBe('https://old.test/2015/post.html')
+        ->and($page->body)->toContain('The real article');
+});
+
+it('resolves relative and quoted meta refresh targets', function (): void {
+    Http::fake([
+        'rel.test/start' => Http::response("<meta http-equiv='Refresh' content='2;URL=\"/target\"'>", 200, ['Content-Type' => 'text/html']),
+        'rel.test/target' => Http::response('<p>landed</p>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    expect(publicFetcher()->fetch(Url::fromUserInput('https://rel.test/start'))->body)->toBe('<p>landed</p>');
+});
+
+it('ignores slow auto-reload refreshes, large pages and non-html', function (): void {
+    $reload = '<meta http-equiv="refresh" content="300; url=https://other.test/">';
+    Http::fake([
+        'reload.test/*' => Http::response($reload.'<p>news</p>', 200, ['Content-Type' => 'text/html']),
+        'big.test/*' => Http::response('<meta http-equiv="refresh" content="0; url=https://other.test/">'.str_repeat('<p>article text</p>', 5000), 200, ['Content-Type' => 'text/html']),
+        'json.test/*' => Http::response('{"a":"<meta http-equiv=\"refresh\" content=\"0; url=https://other.test/\">"}', 200, ['Content-Type' => 'application/json']),
+        'other.test/*' => Http::response('<p>followed</p>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    foreach (['https://reload.test/', 'https://big.test/', 'https://json.test/'] as $url) {
+        expect((string) publicFetcher()->fetch(Url::fromUserInput($url))->effectiveUrl)->toBe($url);
+    }
+});
+
+it('guards meta refresh targets and counts them as redirects', function (): void {
+    Http::fake([
+        'loop.test/*' => Http::response('<meta http-equiv="refresh" content="0; url=https://loop.test/again">', 200, ['Content-Type' => 'text/html']),
+        'tolocal.test/*' => Http::response('<meta http-equiv="refresh" content="0; url=http://127.0.0.1/admin">', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    expect(publicFetcher()->fetch(Url::fromUserInput('https://loop.test/'))->reason)->toBe('too_many_redirects')
+        ->and(publicFetcher()->fetch(Url::fromUserInput('https://tolocal.test/'))->reason)->toBe('blocked');
+});

@@ -275,6 +275,12 @@ final readonly class GuzzleFetcher implements Fetcher
         /** @var array<string, list<string>> $headers */
         $headers = array_change_key_case($response->headers(), CASE_LOWER);
 
+        $refresh = $this->metaRefreshTarget($current, $body, $response->header('Content-Type'), $options);
+
+        if ($refresh instanceof Url) {
+            return $refresh;
+        }
+
         return new FetchedPage(
             requestedUrl: $requested,
             effectiveUrl: $current,
@@ -283,6 +289,27 @@ final readonly class GuzzleFetcher implements Fetcher
             body: $options->raw ? $body : $this->decoder->toUtf8($body, $headers),
             contentType: $response->header('Content-Type'),
         );
+    }
+
+    /**
+     * A small HTML page that only refreshes to another URL is a redirect: it
+     * goes through the same guard and redirect limit as a Location header.
+     */
+    private function metaRefreshTarget(Url $current, string $body, string $contentType, FetchOptions $options): ?Url
+    {
+        if ($options->raw || ! $options->followRedirects) {
+            return null;
+        }
+
+        $type = mb_strtolower($contentType);
+
+        if ($type !== '' && ! str_contains($type, 'html')) {
+            return null;
+        }
+
+        $target = MetaRefresh::target($body);
+
+        return $target === null ? null : $this->resolver->resolve($current, $target);
     }
 
     /**

@@ -88,3 +88,32 @@ it('reports failures and keeps going', function (): void {
 it('fails when the url list is missing', function (): void {
     $this->artisan('ftr:parity:capture', ['urls' => '/nonexistent/urls.txt'])->assertFailed();
 });
+
+it('stores the page a meta refresh redirect points to', function (): void {
+    $dir = parityCaptureDir();
+    file_put_contents($dir.'/urls.txt', "https://moved.example.com/old.html\n");
+    Http::fake([
+        'moved.example.com/old.html' => Http::response('<html><head><title>Redirect</title><meta http-equiv="refresh" content="0; url=/new/"></head></html>', 200, ['Content-Type' => 'text/html']),
+        'moved.example.com/new/' => Http::response('<html><body><article><p>Moved article body</p></article></body></html>', 200, ['Content-Type' => 'text/html']),
+        'oracle.test/*' => Http::response(['title' => 'Moved', 'content' => '<p>Moved article body</p>']),
+    ]);
+
+    $this->artisan('ftr:parity:capture', ['urls' => $dir.'/urls.txt', '--oracle' => 'https://oracle.test', '--out' => $dir])->assertSuccessful();
+
+    expect(file_get_contents($dir.'/moved-example-com-old-html/page.html'))->toContain('Moved article body');
+});
+
+it('rejects pages the oracle could not extract', function (): void {
+    $dir = parityCaptureDir();
+    file_put_contents($dir.'/urls.txt', "https://empty.example.com/a\n");
+    Http::fake([
+        'empty.example.com/*' => Http::response('<html><body><p>text</p></body></html>', 200, ['Content-Type' => 'text/html']),
+        'oracle.test/*' => Http::response(['title' => null, 'content' => '', 'word_count' => 0]),
+    ]);
+
+    $this->artisan('ftr:parity:capture', ['urls' => $dir.'/urls.txt', '--oracle' => 'https://oracle.test', '--out' => $dir])
+        ->expectsOutputToContain('oracle extracted no content')
+        ->assertFailed();
+
+    expect(is_dir($dir.'/empty-example-com-a'))->toBeFalse();
+});
