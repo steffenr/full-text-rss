@@ -89,6 +89,11 @@ final class BuilderController extends Controller
                 'max' => config()->integer('fulltext.default_entries', 5),
                 'limit' => config()->integer('fulltext.max_entries', 10),
             ],
+            'presets' => [
+                'parameters' => array_values(array_diff(self::PARAMETERS, ['key'])),
+                'feedUrl' => route('feed.modern'),
+                'builderUrl' => route('builder.index'),
+            ],
         ]);
     }
 
@@ -107,7 +112,7 @@ final class BuilderController extends Controller
             }
         }
 
-        return route('feed.legacy').'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        return route('feed.modern').'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     }
 
     private function prettyJson(string $json): string

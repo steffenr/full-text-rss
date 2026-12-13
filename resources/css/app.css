@@ -5,51 +5,50 @@
 @source '../js/**/*.js';
 
 /*
- * Design tokens shared by the builder and the admin area. Raw values live in
- * custom properties so light and dark follow prefers-color-scheme; Tailwind
- * utilities reference them through @theme inline.
+ * Design tokens shared by the builder and the admin area. Each token holds its
+ * light and dark value; light-dark() picks one from color-scheme, which follows
+ * the system setting unless the visitor chose a theme (data-theme on <html>).
+ * Tailwind utilities reference the tokens through @theme inline.
  */
 :root {
-    --canvas: oklch(98.4% 0.003 250);
-    --surface: oklch(100% 0 0);
-    --sunken: oklch(96.2% 0.005 250);
-    --ink: oklch(22% 0.015 255);
-    --ink-muted: oklch(46% 0.015 255);
-    --line: oklch(90% 0.006 255);
-    --line-strong: oklch(80% 0.01 255);
-    --accent: oklch(50% 0.13 250);
-    --accent-strong: oklch(42% 0.13 250);
-    --accent-soft: oklch(94.5% 0.03 250);
-    --on-accent: oklch(99% 0 0);
-    --ok: oklch(48% 0.11 155);
-    --ok-soft: oklch(95% 0.04 155);
-    --danger: oklch(50% 0.17 27);
-    --danger-soft: oklch(95.5% 0.03 27);
-    --code-bg: oklch(97% 0.004 250);
+    --canvas: light-dark(oklch(98.4% 0.003 250), oklch(17.5% 0.01 255));
+    --surface: light-dark(oklch(100% 0 0), oklch(21% 0.012 255));
+    --sunken: light-dark(oklch(96.2% 0.005 250), oklch(15.5% 0.01 255));
+    --ink: light-dark(oklch(22% 0.015 255), oklch(93% 0.006 255));
+    --ink-muted: light-dark(oklch(46% 0.015 255), oklch(72% 0.012 255));
+    --line: light-dark(oklch(90% 0.006 255), oklch(30% 0.012 255));
+    --line-strong: light-dark(oklch(80% 0.01 255), oklch(40% 0.014 255));
+    --accent: light-dark(oklch(50% 0.13 250), oklch(72% 0.12 250));
+    --accent-strong: light-dark(oklch(42% 0.13 250), oklch(80% 0.1 250));
+    --accent-soft: light-dark(oklch(94.5% 0.03 250), oklch(30% 0.05 250));
+    --on-accent: light-dark(oklch(99% 0 0), oklch(17% 0.02 255));
+    --ok: light-dark(oklch(48% 0.11 155), oklch(76% 0.12 155));
+    --ok-soft: light-dark(oklch(95% 0.04 155), oklch(28% 0.04 155));
+    --danger: light-dark(oklch(50% 0.17 27), oklch(74% 0.13 27));
+    --danger-soft: light-dark(oklch(95.5% 0.03 27), oklch(29% 0.05 27));
+    --code-bg: light-dark(oklch(97% 0.004 250), oklch(15% 0.01 255));
 
+    color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
     color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --canvas: oklch(17.5% 0.01 255);
-        --surface: oklch(21% 0.012 255);
-        --sunken: oklch(15.5% 0.01 255);
-        --ink: oklch(93% 0.006 255);
-        --ink-muted: oklch(72% 0.012 255);
-        --line: oklch(30% 0.012 255);
-        --line-strong: oklch(40% 0.014 255);
-        --accent: oklch(72% 0.12 250);
-        --accent-strong: oklch(80% 0.1 250);
-        --accent-soft: oklch(30% 0.05 250);
-        --on-accent: oklch(17% 0.02 255);
-        --ok: oklch(76% 0.12 155);
-        --ok-soft: oklch(28% 0.04 155);
-        --danger: oklch(74% 0.13 27);
-        --danger-soft: oklch(29% 0.05 27);
-        --code-bg: oklch(15% 0.01 255);
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
 
-        color-scheme: dark;
+/* dark: utilities follow the same rule as the tokens. */
+@custom-variant dark {
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+        @slot;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+            @slot;
+        }
     }
 }
 
@@ -112,9 +111,38 @@
     [x-cloak] {
         display: none !important;
     }
+
+    /* Switching themes cross-fades the colours instead of snapping. */
+    @media (prefers-reduced-motion: no-preference) {
+        html.theme-anim *,
+        html.theme-anim *::before,
+        html.theme-anim *::after {
+            transition: background-color 0.25s, border-color 0.25s, color 0.25s, fill 0.25s !important;
+        }
+    }
 }
 
 @layer components {
+    /* Header links and icon buttons: muted until hovered or current. */
+    .nav-link {
+        @apply inline-flex h-9.5 items-center rounded-[10px] px-3 text-sm font-medium text-ink-muted no-underline transition-colors duration-150 hover:bg-sunken hover:text-ink aria-[current=page]:bg-sunken aria-[current=page]:text-ink max-sm:px-2;
+    }
+
+    .nav-icon {
+        @apply inline-grid size-9.5 shrink-0 cursor-pointer place-items-center rounded-[10px] text-ink-muted transition-colors duration-150 hover:bg-sunken hover:text-ink max-sm:size-8.5;
+
+        & svg { @apply size-4.5; }
+    }
+
+    /* The theme icon turns in when it changes. */
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-swap svg { animation: theme-turn 0.3s var(--ease-out-expo); }
+    }
+
+    @keyframes theme-turn {
+        from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    }
+
     /* Extracted article HTML rendered in the preview tab. */
     .reader {
         @apply font-serif text-[1.0625rem] leading-relaxed text-ink;

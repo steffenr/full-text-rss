@@ -8,8 +8,10 @@ use App\Domain\Url\UrlPolicy;
 use App\Http\Responses\PlainTextError;
 use App\Http\Support\ApiKeys;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,9 +20,19 @@ final class AppServiceProvider extends ServiceProvider
     /**
      * `fulltext.rate_limit`: requests per minute per client IP on the feed and
      * extract endpoints; 0 disables limiting.
+     *
+     * Layouts get `$theme`: the colour theme the visitor picked (`light` or
+     * `dark`), or null to follow the system setting. Rendering it on the server
+     * avoids a flash of the wrong theme without an inline script.
      */
     public function boot(): void
     {
+        View::composer(['layouts.app', 'layouts.admin'], static function (ViewContract $view): void {
+            $theme = request()->cookie('theme');
+
+            $view->with('theme', in_array($theme, ['light', 'dark'], true) ? $theme : null);
+        });
+
         RateLimiter::for('ftr-endpoints', static function (Request $request): Limit {
             $perMinute = config()->integer('fulltext.rate_limit');
 

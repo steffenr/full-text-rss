@@ -20,8 +20,26 @@ it('renders the builder with all legacy options', function (): void {
     }
 
     $response->assertSee('action="'.route('builder.result').'"', false)
-        ->assertSee('formaction="'.route('feed.legacy').'"', false)
+        ->assertSee('formaction="'.route('feed.modern').'"', false)
         ->assertSee(Vite::asset('resources/css/app.css'), false);
+});
+
+it('renders the saved feed controls', function (): void {
+    $this->get('/')->assertOk()
+        ->assertSee('x-data="presets(', false)
+        ->assertSee('Saved feeds')
+        ->assertSee('Save as preset')
+        ->assertSee(route('help').'#presets', false)
+        ->assertSee('u0022feedUrl', false)
+        ->assertSee('u0022url', false)
+        ->assertSee('role="status"', false)
+        ->assertSee('x-text="notice"', false);
+});
+
+it('never offers the access key to presets', function (): void {
+    $this->get('/')->assertOk()
+        ->assertSee('u0022parameters', false)
+        ->assertDontSee('u0022key', false);
 });
 
 it('labels every form control', function (): void {
@@ -48,7 +66,7 @@ it('renders a preview, rss and json tab for a result', function (): void {
         ->assertSee('data-tab="json"', false)
         ->assertSee('&lt;rss version=&quot;2.0&quot;', false)
         ->assertSee('First paragraph', false)
-        ->assertSee(route('feed.legacy').'?url=https%3A%2F%2Fx.test%2Fa', false);
+        ->assertSee(route('feed.modern').'?url=https%3A%2F%2Fx.test%2Fa', false);
 });
 
 it('shows item status details', function (): void {
