@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\GenerateFeed\FeedSettings;
 use App\Domain\Extraction\ArticleExtractor;
 use App\Domain\Extraction\Extractor;
 use App\Domain\Extraction\MultiPageAssembler;
@@ -11,7 +12,8 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Binds Domain ports that have Domain implementations.
+ * Binds Domain ports that have Domain implementations, and the Application
+ * layer's configuration objects.
  */
 final class DomainServiceProvider extends ServiceProvider
 {
@@ -23,5 +25,7 @@ final class DomainServiceProvider extends ServiceProvider
             $app->make(ArticleExtractor::class),
             max(1, config()->integer('security.max_pages')),
         ));
+
+        $this->app->bind(FeedSettings::class, fn (): FeedSettings => FeedSettings::fromConfig(config()->array('fulltext')));
     }
 }
