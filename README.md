@@ -16,7 +16,7 @@ panel for site patterns.
 
 - PHP 8.5 or 8.6 with `intl`, `mbstring`, `dom`, `curl` and `zip`
   (`tidy` is optional; without it `tidy` directives are skipped)
-- Composer 2, Node 22 (to build the front-end)
+- Composer 2, Node 26 (to build the front-end)
 - No database server: sessions and cache use files by default
 
 ## Install
