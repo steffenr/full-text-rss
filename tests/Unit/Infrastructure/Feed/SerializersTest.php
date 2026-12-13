@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Feed\Feed;
+use App\Domain\Feed\FeedItem;
 use App\Infrastructure\Feed\FeedJsonWriter;
 use App\Infrastructure\Feed\Rss2Writer;
 use App\Infrastructure\Feed\SimpleJsonWriter;
@@ -49,4 +50,40 @@ it('keeps repeated items as a list in feed json', function (): void {
     $decoded = json_decode((new FeedJsonWriter)->write($twoItems), true, 512, JSON_THROW_ON_ERROR);
 
     expect($decoded['rss']['channel']['item'])->toBeArray()->toHaveCount(2);
+});
+
+it('drops characters xml 1.0 forbids so the feed stays parseable', function (): void {
+    $feed = fixtureFeed();
+    $item = $feed->items[0];
+    $dirty = new Feed(
+        title: "Feed\x01 title",
+        description: $feed->description,
+        link: $feed->link,
+        image: $feed->image,
+        ttl: $feed->ttl,
+        selfUrl: $feed->selfUrl,
+        sourceUrl: $feed->sourceUrl,
+        items: [new FeedItem(
+            title: "Title \x01 here\u{FFFE}",
+            link: $item->link,
+            content: "<p>Pasted\x0Bfrom\x0Cword\tkept\nlines</p>",
+            excerpt: $item->excerpt,
+            author: "Jane\x1F",
+            date: $item->date,
+            effectiveUrl: $item->effectiveUrl,
+            language: $item->language,
+            type: $item->type,
+            categories: ["news\x08"],
+            enclosures: [],
+            guid: $item->guid,
+        )],
+    );
+
+    $xml = new Rss2Writer()->write($dirty);
+    $document = new DOMDocument;
+
+    expect($document->loadXML($xml))->toBeTrue()
+        ->and($xml)->not->toMatch('/[\x00-\x08\x0B\x0C\x0E-\x1F]/')
+        ->and($xml)->toContain('Title  here')
+        ->and($xml)->toContain("Pastedfromword\tkept\nlines");
 });
