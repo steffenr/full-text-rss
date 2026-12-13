@@ -1,0 +1,4 @@
+# Parity corpus: one stable public article URL per line.
+# Capture with: php artisan ftr:parity:capture tests/Fixtures/parity/urls.txt --oracle=<legacy oracle URL>
+# Cover: news, blog, wiki, AMP, lazy images, deep srcset, malformed markup,
+# non-UTF-8, RTL, multi-page, paywall stub.

@@ -56,3 +56,31 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Extraction parity gate
+
+The extraction quality gate (`tests/Parity`) compares the new extractor with the
+legacy application, used strictly as a black-box oracle. Legacy code is run from
+a gitignored `.oracle/` directory and is never read, copied into `app/` or committed.
+
+1. Stand up the oracle on PHP 7.4 (no upstream site patterns, so only auto-extraction is compared):
+
+   ```bash
+   mkdir -p .oracle && rsync -a --exclude .git <path-to-legacy-full-text-rss>/ .oracle/legacy/
+   cd .oracle/legacy
+   ddev config --project-name=ftr-legacy --project-type=php --docroot=. --php-version=7.4
+   rm -f site_config/standard/*.txt
+   ddev start
+   ```
+
+   Without PHP 7.4 in DDEV:
+   `docker run --rm -p 8080:80 -v "$PWD":/app -w /app php:7.4-cli php -S 0.0.0.0:80`,
+   then pass `--oracle=http://127.0.0.1:8080`.
+
+2. List article URLs in `tests/Fixtures/parity/urls.txt` and capture:
+   `php artisan ftr:parity:capture tests/Fixtures/parity/urls.txt`.
+   Each fixture gets `page.html`, `legacy.json` and `expectations.json`.
+3. Hand-label `boilerplate_markers` in each `expectations.json`. Re-capturing keeps them.
+4. Run `php artisan test --testsuite=Parity`. Every fixture needs token recall ≥ `min_recall`
+   (default 0.85), exact metadata, and none of its markers in the output.
+   Tune the extractor, never the fixtures or thresholds.
