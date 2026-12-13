@@ -83,6 +83,8 @@ Things that would make this a failure even if it technically runs:
 | Persistence | No DB by default. Filesystem site patterns, file cache/sessions. SQLite/Redis/queue optional |
 | Site patterns | Filesystem repository compatible with `site_config/{standard,custom}`; DB driver is an extension point |
 | Legacy config | One-way importer command (`ftr:import-legacy-config`), never runtime `require` of user PHP |
+| Dev environment | DDEV: new app on PHP 8.5; legacy oracle on PHP 7.4 (separate, gitignored project) |
+| Quality gate | Token recall ≥ 0.85 + exact labelled metadata + zero labelled boilerplate markers per parity fixture |
 
 ---
 
@@ -116,6 +118,28 @@ not framework plumbing. Laravel removes the plumbing and gives the strongest
    layers, DOM parsing done by maintained packages, quality validated against a
    fixture corpus using the original as a behavioural oracle.
 
+### 6.3 Decisions taken during design review
+
+- **Oracle:** the legacy 3.8 app runs in a separate DDEV project on PHP 7.4
+  (gitignored, never shipped). It captures expected outputs for a curated URL
+  list; page HTML and expected labels are committed as fixtures. CI never runs
+  the oracle and never needs network.
+- **Quality gate:** per parity fixture, extracted body token recall ≥ 0.85
+  against the expected text, exact match for labelled title/author/date, and
+  none of the labelled boilerplate markers present.
+- **Spec vs oracle:** where this spec is explicit, the spec wins; where it is
+  silent, observed legacy behaviour wins.
+- **Caps:** exceeding the configured maximum clamps to the cap (including the
+  hard cap of 50); it does not reject the request. Caps are documented as known
+  differences.
+- **Pattern fixtures:** hand-authored pattern files are committed test fixtures;
+  upstream `ftr-site-config` data is never committed and is downloaded only into
+  gitignored dev/oracle directories.
+- **Deployment shape:** a separate installation with configurable pattern paths
+  (app-local by default, optionally pointing at an existing legacy tree), not an
+  in-place replacement. Subdirectory mounts are supported via standard URL
+  generation.
+
 ---
 
 ## 7. Compatibility contract
@@ -148,6 +172,9 @@ Accepted with legacy semantics:
 
 `extract.php` additionally accepts `inputhtml` (raw HTML in the simple mode) and
 forces `accept=html`, `format=json`, `summary=1`, `lang=2`.
+
+URL input accepts bare hostnames (prefixed with `http://`) and the legacy
+aliases `sec://` (→ `https://`) and `feed://` (→ `http://`).
 
 **Parsing rule:** permissive. Unknown parameters are ignored; malformed values
 fall back to the configured default exactly as the original does. Only a missing
@@ -228,6 +255,21 @@ logged no-op, not an error.
 (tokenizer-based, no `include`) and writes `config/fulltext.php` overrides +
 `.env` entries, reporting anything it cannot map. This preserves the upgrade
 path without eval/inclusion of user PHP.
+
+### 7.8 Known, intentional differences
+
+Documented in `docs/compatibility.md` and asserted as such in contract tests:
+
+- Hard item cap of 50 (legacy had no absolute cap); requests above it are
+  clamped, not rejected.
+- Multi-page assembly stops after 3 pages.
+- Generated feed self-links use the canonical `/feed` route when the modern
+  endpoint was called, and the legacy path when the legacy endpoint was called.
+- No APC/APCu integration; caching uses the configured Laravel cache store.
+- `tidy` is honoured only when the PHP extension is installed; otherwise it is a
+  logged no-op.
+- JSONP, hashed keys, and `sec://`/`feed://` inputs remain supported.
+
 
 ---
 
@@ -464,25 +506,39 @@ Branch protection: gates required; conventional commits; PR template with
    shell, feed XML (RSS 2.0, Atom, RDF, malformed). Each fixture has metadata:
    source URL, expected title fragment, expected body snippets, minimum word
    count, expected metadata.
-2. **Golden outputs**: frozen requests → normalized RSS/JSON snapshots (dates,
-   GUIDs, and cache timestamps normalised). Generated once with the legacy tool
-   as an **oracle**, then reviewed and committed as data.
-3. **Unit**: scorer weights, cleaner heuristics, directive parsing/merging,
+2. **Parity corpus** (`tests/Fixtures/parity/<slug>/`): page HTML captured once,
+   plus `expectations.json` with the legacy oracle's normalised body tokens,
+   metadata, and hand-labelled boilerplate markers. Committed and used offline.
+3. **Parity harness (dev only):** a separate DDEV project on PHP 7.4 runs the
+   legacy 3.8 app from a gitignored directory with an empty `standard/` pattern
+   tree (auto-extraction only) and, when needed, the upstream corpus for manual
+   tuning. A capture command writes page HTML + expectations. Never a CI
+   dependency; never commits legacy code or upstream patterns.
+4. **Parity gate (CI):** for each parity fixture, our extractor on the committed
+   HTML with no site pattern must satisfy: body token recall ≥ 0.85 against the
+   expected tokens, exact match for labelled title/author/date, zero labelled
+   boilerplate markers, and non-empty body. Failures report recall, missing
+   tokens, and offending markers.
+5. **Golden outputs**: frozen requests → normalized RSS/JSON snapshots (dates,
+   GUIDs, and cache timestamps normalised). Derived from the spec and reviewed,
+   not copied from the legacy serializer.
+6. **Unit**: scorer weights, cleaner heuristics, directive parsing/merging,
    host matching, URL resolution, link modes, excerpting, charset decoding,
-   SSRF guard decisions, serializers.
-4. **Feature**: endpoints with `Http::fake()` — parameter matrix, formats,
+   SSRF guard decisions, serializers, tokenisation/recall.
+7. **Feature**: endpoints with `Http::fake()` — parameter matrix, formats,
    JSONP validation, key/hash flows, blocking, cache hits, error modes, redirects.
-5. **Contract**: every documented legacy parameter accepted; malformed input
+8. **Contract**: every documented legacy parameter accepted; malformed input
    never 500s; response headers and top-level shapes asserted.
-6. **Architecture**: §8 rules.
-7. **Admin**: auth throttle, CSRF, pattern CRUD round-trip, validator rejects bad
-   XPath, importer diff/rollback, cache clear.
-8. **Performance budget**: a 10-item feed against faked responses completes under
-   a set threshold; serialization of a 50-item feed under a memory ceiling.
-9. **Browser smoke** (optional, non-blocking): Playwright for builder submit and
-   admin pattern edit.
+9. **Architecture**: §8 rules.
+10. **Admin**: auth throttle, CSRF, pattern CRUD round-trip, validator rejects
+    bad XPath, importer diff/rollback, cache clear.
+11. **Performance budget**: a 10-item feed against faked responses completes
+    under a set threshold; serialization of a 50-item feed under a memory ceiling.
+12. **Browser smoke** (optional, non-blocking): Playwright for builder submit and
+    admin pattern edit.
 
-Everything runs offline in CI; no real network calls.
+Everything except the parity harness runs offline in CI; no real network calls.
+
 
 ---
 
@@ -492,7 +548,9 @@ Everything runs offline in CI; no real network calls.
   parameters, RSS/Atom, the textual site-pattern syntax). No code is copied or
   translated from the AGPLv3 reference.
 - The original is used as a behavioural oracle for tests; expected outputs are
-  recorded as data fixtures, not code.
+  recorded as data fixtures, not code. The oracle runs in a gitignored DDEV
+  project on PHP 7.4; its source, database, and pattern downloads are never
+  committed, and CI never runs it.
 - **Caveat:** this is an independent rewrite, not a strict legal clean-room.
   I have read the reference implementation to capture behaviour. If strict
   clean-room provenance is ever required (e.g. commercial distribution with a
@@ -524,6 +582,9 @@ writable, parser list non-empty), failing fast with a clear message.
 
 ## 17. Deployment and operations
 
+- **Development:** DDEV project on PHP 8.5 (`docroot: public`, no DB required),
+  with composer/npm executed through DDEV. The legacy oracle is a second,
+  gitignored DDEV project on PHP 7.4.
 - **Runtime:** PHP 8.5/8.6 FPM + Nginx (default), or FrankenPHP/Octane optional.
   `storage/` and pattern directories writable by the web user; everything else
   read-only.
@@ -563,12 +624,13 @@ usable via HTTP without the UI.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Extraction quality below original | Product fails its purpose | Fixture corpus + oracle comparisons; tune scoring; site patterns cover the long tail; document known gaps |
+| Extraction quality below original | Product fails its purpose | Parity corpus + token-recall gate (≥ 0.85) + metadata/boilerplate checks; tune scoring; site patterns cover the long tail; document known gaps |
 | Feed parser rejects malformed feeds | Items lost | Tolerant laminas reader with fallbacks + XML recovery; fixture tests for broken feeds |
 | PHP 8.5/Laravel 13 dependency drift | Build breaks | Pin platform in Composer; CI matrix 8.5 + 8.6; Dependabot-style updates gated by tests |
+| PHP 7.4 oracle becomes unavailable (EOL) | Parity capture/tuning stops | Oracle is optional for CI; committed fixtures keep the gate running; DDEV image pinned and documented |
 | SSRF guard breaks legitimate sites (CDNs, IPv6) | Extraction failures | Explicit allowlist for private networks; per-host diagnostics; conservative reserved-range list; integration fixtures |
-| Site-pattern data licensing | Legal | Runtime import only; licence shown; no vendoring |
-| Legacy quirks (JSONP, hashed keys, `sec://`) | Drop-in breakage | Contract tests derived from the parameter matrix; issue templates for gaps |
+| Site-pattern data licensing | Legal | Runtime import only; licence shown; no vendoring; oracle uses a gitignored tree |
+| Legacy quirks (JSONP, hashed keys, `sec://`) | Drop-in breakage | Contract tests derived from the parameter matrix; quirks explicitly in scope (§7.2, §7.8) |
 | Scope creep (headless browser, DB admin) | Never ships | Non-goals enforced; extension points documented instead |
 
 ---
@@ -592,9 +654,9 @@ usable via HTTP without the UI.
   works unchanged for the documented parameter matrix.
 - Existing `site_config/{standard,custom}` trees are honoured, including
   wildcard/fingerprint/global merging.
-- A curated corpus of mainstream article pages extracts title, body, author,
-  date, language, and images at least as well as the original on the golden
-  fixtures.
+- A curated parity corpus of mainstream article pages extracts title, body,
+  author, date, language, and images at or above the gate: token recall ≥ 0.85,
+  exact labelled metadata, zero labelled boilerplate markers.
 - Builder and admin are usable, responsive, accessible, and styled with the
   Tailwind system.
 - All CI gates pass on PHP 8.5 and 8.6; Docker image serves a feed without a
