@@ -5,11 +5,6 @@ declare(strict_types=1);
 use App\Infrastructure\Html\HtmlDocument;
 use App\Infrastructure\Html\XPathEngine;
 
-function htmlFixture(string $name): string
-{
-    return (string) file_get_contents(__DIR__.'/../../../Fixtures/html/'.$name);
-}
-
 it('parses malformed html5 and serializes a subtree', function (): void {
     $doc = HtmlDocument::fromHtml('<div><p>one<p>two<div>three');
 

@@ -18,7 +18,10 @@ use DOMNode;
  */
 final readonly class Extractor implements ArticleExtractor
 {
-    public function __construct(private MetadataExtractor $metadata = new MetadataExtractor) {}
+    public function __construct(
+        private MetadataExtractor $metadata = new MetadataExtractor,
+        private BodyDetector $detector = new BodyDetector,
+    ) {}
 
     public function extract(FetchedPage $page, SitePattern $pattern, ExtractionOptions $options): ExtractionResult
     {
@@ -69,12 +72,9 @@ final readonly class Extractor implements ArticleExtractor
         return $html;
     }
 
-    /**
-     * Auto-detected body; until candidate scoring exists, the whole <body>.
-     */
     private function detectBody(HtmlDocument $doc): ?DOMNode
     {
-        return $doc->body();
+        return $this->detector->detect($doc);
     }
 
     private function wordCount(string $text): int

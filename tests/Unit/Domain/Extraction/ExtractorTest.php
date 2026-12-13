@@ -66,3 +66,12 @@ it('exposes the metadata maps on the result', function (): void {
 it('is the bound article extractor', function (): void {
     expect(app(ArticleExtractor::class))->toBeInstanceOf(Extractor::class);
 });
+
+it('auto-detects the article body', function (): void {
+    $result = app(Extractor::class)->extract(pageFromHtml(htmlFixture('nav-heavy.html')), SitePattern::empty(), defaultOptions());
+
+    expect($result->success)->toBeTrue()
+        ->and($result->bodyHtml)->toContain('riverside park')
+        ->not->toContain('Most read')
+        ->not->toContain('Privacy');
+});
