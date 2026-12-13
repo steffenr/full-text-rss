@@ -51,3 +51,42 @@ it('falls back to the body element when nothing scores', function (): void {
 it('returns null for an empty page', function (): void {
     expect(detectIn('<html><body>  </body></html>'))->toBeNull();
 });
+
+/**
+ * A long document split into nested sections, each owning its own prose.
+ */
+function sectionedDocument(string $extra = ''): string
+{
+    $prose = static fn (string $topic): string => '<p>'.$topic.' explains the rule in detail, with examples, caveats, and the reasons behind it, so that readers understand it fully.</p>'
+        .'<p>A second paragraph about '.$topic.' adds more guidance, more commas, and more words to keep it substantial.</p>';
+    $section = static fn (string $id, string $inner): string => '<section id="'.$id.'"><h2>'.$id.'</h2>'.$inner.'</section>';
+
+    return '<html><body><nav><a href="/">Home</a> <a href="/a">A</a> <a href="/b">B</a></nav><main><div id="doc-content">'
+        .$section('introduction', $prose('Introduction'))
+        .$section('layout', $prose('Layout').$section('indentation', $prose('Indentation')).$section('line-length', $prose('Line length').$prose('Wrapping long lines')))
+        .$section('naming', $prose('Naming').$section('styles', $prose('Naming styles')).$section('conventions', $prose('Naming conventions')))
+        .$section('comments-guide', $prose('Writing comments'))
+        .'</div>'.$extra.'</main><footer><a href="/legal">Legal</a></footer></body></html>';
+}
+
+it('takes the whole document when the text is split across nested sections', function (): void {
+    $text = (string) detectIn(sectionedDocument())?->textContent;
+
+    expect($text)->toContain('Introduction explains')
+        ->toContain('Line length explains')
+        ->toContain('Naming conventions explains')
+        ->toContain('Writing comments explains')
+        ->not->toContain('Legal')
+        ->not->toContain('Home');
+});
+
+it('does not climb into comment threads next to the article', function (): void {
+    $comments = '<div class="comments"><div class="comment"><p>'.str_repeat('Great post, thanks, really helpful. ', 3).'</p><p>'.str_repeat('Another short reply here. ', 3).'</p></div>'
+        .'<div class="comment"><p>'.str_repeat('I disagree with this point. ', 3).'</p><p>'.str_repeat('More replies follow below. ', 3).'</p></div></div>';
+
+    $text = (string) detectIn(sectionedDocument($comments))?->textContent;
+
+    expect($text)->toContain('Writing comments explains')
+        ->not->toContain('Great post')
+        ->not->toContain('I disagree');
+});

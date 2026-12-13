@@ -21,6 +21,8 @@ final readonly class BodyDetector
 
     private const float SIBLING_MIN_SCORE = 10.0;
 
+    private const int CLIMB_MIN_GAINED = 2;
+
     public function __construct(private CandidateScorer $scorer = new CandidateScorer) {}
 
     public function detect(HtmlDocument $doc): ?DOMNode
@@ -34,6 +36,7 @@ final readonly class BodyDetector
             return $body instanceof DOMElement && trim($body->textContent) !== '' ? $body : null;
         }
 
+        $winner = $this->climb($winner, $ranked);
         $siblings = $this->relatedSiblings($winner);
 
         if ($siblings === []) {
@@ -47,6 +50,60 @@ final readonly class BodyDetector
         }
 
         return $wrapper;
+    }
+
+    /**
+     * Long documents split into (nested) sections make one section win while
+     * its neighbours hold the rest of the text. Walk up while the parent adds
+     * at least two more strong, prose-like candidates and is itself neither
+     * boilerplate nor link-heavy; a wrapper that adds nothing stops the climb.
+     *
+     * @param  list<Candidate>  $ranked
+     */
+    private function climb(Candidate $winner, array $ranked): Candidate
+    {
+        $threshold = max(self::SIBLING_MIN_SCORE, $winner->score * self::SIBLING_SHARE);
+        $strong = array_values(array_filter(
+            $ranked,
+            fn (Candidate $candidate): bool => $candidate->score >= $threshold
+                && $candidate->linkDensity < self::SIBLING_MAX_LINK_DENSITY
+                && $this->scorer->classWeight($candidate->node) >= 0,
+        ));
+        $node = $winner->node;
+
+        while (($parent = $node->parentNode) instanceof DOMElement && ! in_array($parent->tagName, ['body', 'html'], true)) {
+            $gained = $this->countInside($parent, $strong) - $this->countInside($node, $strong);
+
+            if ($gained < self::CLIMB_MIN_GAINED
+                || $this->scorer->classWeight($parent) < 0
+                || $this->scorer->linkDensity($parent) >= self::SIBLING_MAX_LINK_DENSITY) {
+                break;
+            }
+
+            $node = $parent;
+        }
+
+        return $node->isSameNode($winner->node) ? $winner : $this->scorer->candidate($node);
+    }
+
+    /**
+     * @param  list<Candidate>  $candidates
+     */
+    private function countInside(DOMNode $container, array $candidates): int
+    {
+        $count = 0;
+
+        foreach ($candidates as $candidate) {
+            for ($node = $candidate->node; $node instanceof DOMNode; $node = $node->parentNode) {
+                if ($node->isSameNode($container)) {
+                    $count++;
+
+                    break;
+                }
+            }
+        }
+
+        return $count;
     }
 
     /**
