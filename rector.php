@@ -15,6 +15,7 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__.'/bootstrap/cache',
         __DIR__.'/storage',
+        __DIR__.'/tests/Fixtures',
     ])
     ->withPhpSets()
     ->withSets([
