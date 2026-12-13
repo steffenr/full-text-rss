@@ -10,13 +10,21 @@ new implementation behaves differently.
 | Legacy path | New route | Methods | Behaviour |
 |---|---|---|---|
 | `/index.php` | `/` | GET | Feed builder (form, live preview, copyable feed URL) |
-| `/makefulltextfeed.php` | same, alias `/feed` | GET, POST | Feed or article URL → RSS 2.0, feed JSON or JSONP |
-| `/extract.php` | same, alias `/extract` | GET, POST | One page → flat "simple" JSON |
+| `/makefulltextfeed.php` | `/feed` (legacy path kept) | GET, POST | Feed or article URL → RSS 2.0, feed JSON or JSONP |
+| `/extract.php` | `/extract` (legacy path kept) | GET, POST | One page → flat "simple" JSON |
 | `/admin/*` | `/admin/*` | GET, POST | Admin panel (new UI; same jobs) |
 | — | `/health` | GET | Liveness JSON: `{"status":"ok",…}` |
 
+`/feed` and `/extract` are the primary endpoints: the feed builder generates
+them, and new integrations should use them. The legacy `.php` paths serve the
+same controllers and stay supported, so existing clients need no change.
+
 Legacy paths are real application routes, not web-server rewrites, and are
-exempt from CSRF checks so existing POST clients work unchanged.
+exempt from CSRF checks so existing POST clients work unchanged. Because no
+`.php` file exists on disk, a web server that hands `*.php` straight to PHP-FPM
+must send these paths to `public/index.php` instead: `docker/nginx.conf`
+rewrites every `*.php` request to the front controller, and
+`.ddev/nginx/legacy-routes.conf` adds exact-match locations for the two paths.
 
 ## Request parameters
 
@@ -25,7 +33,7 @@ Accepted with legacy meaning on the feed endpoint:
 | Parameter | Values |
 |---|---|
 | `url` | feed or page URL; bare host names get `http://`; `sec://` → `https://`, `feed://` → `http://` |
-| `key`, `hash`, `key_redirect` | API key (plaintext or index + `sha1(key . url)`); `key_redirect=0` skips the redirect to the hashed form |
+| `key`, `hash`, `key_redirect` | API key (plaintext, or index + `hmac_sha256(url, key)`; the legacy `sha1(key . url)` is still accepted); `key_redirect=0` skips the redirect to the hashed form |
 | `max` | item count, clamped to the configured maximum and the hard cap |
 | `links` | `preserve`, `footnotes`, `remove` |
 | `images`, `content`, `summary`, `exc`, `xss`, `html` | `0` or `1` |
@@ -84,7 +92,7 @@ endpoint answers conditional requests (`ETag`, `Last-Modified`, 304).
 ## Access keys
 
 - Plaintext keys are accepted (`key=<value>`) and compared in constant time.
-- A plaintext key redirects to `key=<index>&hash=sha1(key . url)` unless
+- A plaintext key redirects to `key=<index>&hash=hmac_sha256(url, key)` (the legacy `sha1(key . url)` hash is still accepted) unless
   `key_redirect=0`, so the key never appears in subscribed URLs. Feed self-links
   use the hashed form.
 - Keys are never logged. Failed inputs log only the host name.

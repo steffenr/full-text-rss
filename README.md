@@ -5,8 +5,11 @@ drop-in replacement for the classic Full-Text RSS endpoints (`makefulltextfeed.p
 `extract.php`), rebuilt on Laravel 13 with a reviewed security model and an admin
 panel for site patterns.
 
-- **Feed endpoint** `/makefulltextfeed.php` (alias `/feed`): RSS 2.0, feed JSON or JSONP.
-- **Extract endpoint** `/extract.php` (alias `/extract`): one page as flat JSON, including inline HTML.
+- **Feed endpoint** `/feed`: RSS 2.0, feed JSON or JSONP.
+- **Extract endpoint** `/extract`: one page as flat JSON, including inline HTML.
+- **Legacy paths** `/makefulltextfeed.php` and `/extract.php`: kept as aliases of
+  `/feed` and `/extract` so existing clients work unchanged. New integrations
+  should use the clean paths.
 - **Feed builder** `/`: form, live preview and copyable feed URL.
 - **Admin** `/admin`: diagnostics, cache tools, site-pattern editor with live test
   extraction, and an importer for the community pattern collection.
@@ -43,10 +46,11 @@ their defaults. The ones most installations change:
 | `FTR_DEFAULT_ENTRIES` / `FTR_MAX_ENTRIES` | 5 / 10 | items per feed without an API key (hard cap 50) |
 | `FTR_KEY_REQUIRED` | false | require an API key; keys go in `config/fulltext.php` → `api_keys` |
 | `FTR_CACHE_ENABLED` / `FTR_CACHE_TTL` | false / 600 | cache generated feeds in the Laravel cache store |
-| `FTR_XSS_FILTER` | user | `true` is recommended for public instances |
-| `FTR_DEBUG` | user | `admin` limits `debug=…` diagnostics to logged-in admins |
+| `FTR_XSS_FILTER` | user (`true` in the Docker image) | `true` is recommended for public instances |
+| `FTR_DEBUG` | user (`admin` in the Docker image) | `admin` limits `debug=…` diagnostics to logged-in admins |
+| `FTR_TRUSTED_PROXIES` | empty | Reverse-proxy IPs/CIDRs (comma-separated) or `*`. Set it behind a proxy, or every visitor shares the proxy's IP (rate limit, admin login throttle) and links use the wrong scheme |
 | `FTR_CORS` | false | send `Access-Control-Allow-Origin: *` on feed responses |
-| `FTR_RATE_LIMIT` | 0 | requests per minute per client IP on the feed and extract endpoints (0 = unlimited) |
+| `FTR_RATE_LIMIT` | 60 | requests per minute per client IP on the feed, extract and preview endpoints (0 = unlimited) |
 | `FTR_ALLOW_PRIVATE_NETWORKS` | false | allow fetching private/loopback addresses (keep off in production) |
 
 URL allow/block lists, API keys, proxies and fingerprints are arrays and live in
@@ -84,9 +88,20 @@ converted to a bcrypt hash.
 
 ## Docker
 
+The image is on Docker Hub for `linux/amd64` and `linux/arm64`, tagged `latest`,
+`X.Y` and `X.Y.Z`:
+
 ```bash
-docker compose up --build      # http://localhost:8080
+docker run -d --name full-text-rss -p 8080:8080 \
+  -e APP_KEY="base64:$(openssl rand -base64 32)" \
+  -v ftr-storage:/var/www/html/storage \
+  --restart unless-stopped \
+  steffenr/full-text-rss:latest      # http://localhost:8080
 ```
+
+To build it yourself instead: `docker compose up --build`. On Unraid, see
+[docs/UNRAID.md](docs/UNRAID.md) for the Community Applications template and a
+Compose file.
 
 The image runs nginx and PHP-FPM as an unprivileged user on port 8080. It caches
 config, routes and views on start (`FTR_CACHE_BOOT=false` disables this) and has
@@ -94,6 +109,24 @@ a health check on `/health`. Compose mounts `site_config/custom` from the host
 and keeps imported patterns and `storage/` in named volumes. Set `APP_KEY`
 (otherwise a temporary key is generated on each start). The container user must
 be able to write the mounted `site_config/custom` for admin edits to persist.
+
+## Releases and publishing
+
+Releases are cut from `main` with the **Release** workflow (Actions → Release → Run
+workflow, then pick patch, minor or major). It runs the full CI, tags the next
+version and publishes the GitHub release; publishing the release triggers the
+**Docker image** workflow, which pushes the multi-arch image to Docker Hub. The git
+tag is the only place the version lives, and `/health` reports it. The project page
+in `site/` is deployed to GitHub Pages by the **Deploy site to Pages** workflow
+(set Pages → Source to "GitHub Actions" once).
+
+One-time repository setup:
+
+| Secret | Used by | Value |
+|---|---|---|
+| `RELEASE_PAT` | Release | fine-grained token with Contents: read & write on this repository |
+| `DOCKERHUB_USERNAME` | Docker image | Docker Hub user that owns `full-text-rss` |
+| `DOCKERHUB_TOKEN` | Docker image | Docker Hub access token with read & write |
 
 ## Compatibility
 
@@ -115,6 +148,11 @@ address. CI runs the full gate on PHP 8.5 and 8.6, builds the front-end and
 smoke-tests the Docker image.
 
 ## Licensing and clean-room note
+
+This project is licensed under the GNU Affero General Public License v3.0 only
+(`AGPL-3.0-only`); see [LICENSE](LICENSE). If you run a modified version as a
+network service, the AGPL requires you to offer its users the corresponding
+source.
 
 This is an independent implementation. The original Full-Text RSS (AGPL) was used
 only as a black-box behaviour reference: its observable HTTP contract and, in the

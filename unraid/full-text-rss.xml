@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>full-text-rss</Name>
+  <!-- Published image: https://hub.docker.com/r/steffenr/full-text-rss (tags latest, X.Y, X.Y.Z; amd64 + arm64). Unraid
+       pulls it on the first start; to pin a version, replace :latest below with a release tag such as :0.1.0. -->
+  <Repository>steffenr/full-text-rss:latest</Repository>
+  <Registry>https://hub.docker.com/r/steffenr/full-text-rss</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/steffenr/full-text-rss/issues</Support>
+  <Project>https://github.com/steffenr/full-text-rss</Project>
+  <Overview>Turns partial RSS and Atom feeds, and single article URLs, into full-text feeds. Self-hosted, drop-in compatible with the classic makefulltextfeed.php and extract.php endpoints.</Overview>
+  <Category>Tools: Network:Web</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/steffenr/full-text-rss/main/unraid/full-text-rss.xml</TemplateURL>
+  <ReadMe>https://raw.githubusercontent.com/steffenr/full-text-rss/main/README.md</ReadMe>
+  <Icon>https://raw.githubusercontent.com/steffenr/full-text-rss/main/site/icon.svg</Icon>
+  <ExtraSearchTerms>rss atom feed full-text fulltext reader article extract readability ftr miniflux freshrss tt-rss</ExtraSearchTerms>
+  <Requires>Internet access to fetch the feeds and articles you ask for.</Requires>
+  <License>AGPL-3.0-only</License>
+  <ExtraParams>--restart=unless-stopped --security-opt=no-new-privileges:true</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled></DateInstalled>
+  <DonateText>Buy me a coffee</DonateText>
+  <DonateLink>https://buymeacoffee.com/steffenr</DonateLink>
+  <Description>Many feeds only carry a teaser. Full-Text RSS fetches each article, extracts its text and republishes the feed
+with the full content, as RSS 2.0 or JSON. Point your feed reader at http://[IP]:[PORT]/feed?url=... or use the web
+form on the WebUI to build, preview and save feeds. A second endpoint, /extract, returns one page as flat JSON.
+
+Existing integrations keep working: the original /makefulltextfeed.php and /extract.php paths and their parameters are
+supported.
+
+First start: open the WebUI. To use the admin panel (site-pattern editor and importer), set the admin password hash
+below; without it the admin login stays disabled.
+
+The app runs as an unprivileged user (uid 82, group 82), not as nobody. Give the two paths below to that user once, as
+root: chown -R 82:82 /mnt/user/appdata/full-text-rss
+
+Set APP_KEY so sessions (the admin login) survive a restart; generate one with: echo "base64:$(openssl rand -base64 32)"
+
+Image: steffenr/full-text-rss from Docker Hub (AGPL-3.0-only) - see docs/UNRAID.md.</Description>
+  <Config Name="WebUI port" Target="8080" Default="8080" Mode="tcp" Description="Container port 8080; change the host side if 8080 is taken." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Storage" Target="/var/www/html/storage" Default="/mnt/user/appdata/full-text-rss/storage" Mode="rw" Description="Sessions, cache, logs and pattern imports. Must be writable by uid 82 (chown -R 82:82)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/full-text-rss/storage</Config>
+  <Config Name="Site patterns" Target="/var/www/html/site_config" Default="/mnt/user/appdata/full-text-rss/site_config" Mode="rw" Description="Extraction patterns: imported collection (standard/) and your own (custom/). Must be writable by uid 82." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/full-text-rss/site_config</Config>
+  <Config Name="App key" Target="APP_KEY" Default="" Mode="" Description="Optional but recommended: keeps sessions across restarts. Generate: echo &quot;base64:$(openssl rand -base64 32)&quot;. Empty = a temporary key on each start." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Admin password hash" Target="FTR_ADMIN_PASSWORD_HASH" Default="" Mode="" Description="bcrypt hash for /admin (username admin). Empty = admin login disabled. Create one: php -r 'echo password_hash(&quot;your-password&quot;, PASSWORD_BCRYPT);'" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Sanitise HTML" Target="FTR_XSS_FILTER" Default="true" Mode="" Description="'true' always strips unsafe HTML from items (recommended on a public instance), 'false' never, 'user' lets the xss parameter decide." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="Rate limit" Target="FTR_RATE_LIMIT" Default="60" Mode="" Description="Requests per minute per client IP on /feed, /extract and /preview. 0 = unlimited." Type="Variable" Display="advanced" Required="false" Mask="false">60</Config>
+  <Config Name="Trusted proxies" Target="FTR_TRUSTED_PROXIES" Default="" Mode="" Description="Only behind a reverse proxy: its IP/CIDR (comma-separated) or * so the real client IP and https scheme are used. Leave empty otherwise." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Feed cache" Target="FTR_CACHE_ENABLED" Default="false" Mode="" Description="'true' caches generated feeds (see FTR_CACHE_TTL, 600 seconds by default)." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="Public URL" Target="APP_URL" Default="" Mode="" Description="Optional: the address you reach the app at, e.g. https://rss.example.com. Only needed behind a reverse proxy that does not forward the host." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>

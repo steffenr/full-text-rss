@@ -1,0 +1,33 @@
+# Full-Text RSS on Unraid: for Unraid's Docker Compose Manager plugin (or `docker compose up -d` over SSH).
+#
+# The image comes from Docker Hub (https://hub.docker.com/r/steffenr/full-text-rss), so nothing is built here.
+# Pin a release tag (steffenr/full-text-rss:0.1.0) instead of `latest` if you want upgrades to be a deliberate edit.
+#
+# Paths default to Unraid's appdata share. To change them, put `APPDATA=/mnt/user/myshare/full-text-rss` and/or
+# `PORT=8099` in a `.env` file next to this file (Compose Manager has a `.env` editor), or edit the lines below.
+#
+# The app runs as uid 82 (www-data). Once, as root, before the first start:
+#   mkdir -p /mnt/user/appdata/full-text-rss/storage /mnt/user/appdata/full-text-rss/site_config
+#   chown -R 82:82 /mnt/user/appdata/full-text-rss
+services:
+  full-text-rss:
+    image: steffenr/full-text-rss:latest   # change to a release tag (e.g. :0.1.0) to pin; `docker compose pull` updates
+    container_name: full-text-rss
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    ports: ["${PORT:-8080}:8080"]
+    volumes:
+      - ${APPDATA:-/mnt/user/appdata/full-text-rss}/storage:/var/www/html/storage
+      - ${APPDATA:-/mnt/user/appdata/full-text-rss}/site_config:/var/www/html/site_config
+    environment:
+      # Keeps sessions (the admin login) across restarts. Generate: echo "base64:$(openssl rand -base64 32)"
+      APP_KEY: "${APP_KEY:-}"
+      # bcrypt hash for /admin (user: admin). Empty = admin login disabled. In this file every `$` of the hash
+      # must be written `$$`; in a `.env` file wrap the hash in single quotes instead.
+      FTR_ADMIN_PASSWORD_HASH: "${FTR_ADMIN_PASSWORD_HASH:-}"
+      FTR_XSS_FILTER: "true"        # "true": always sanitise item HTML (recommended); "user" lets the xss parameter decide
+      FTR_DEBUG: "admin"            # debug=... diagnostics for the logged-in admin only
+      FTR_RATE_LIMIT: "60"          # requests per minute per client IP on /feed, /extract and /preview, 0 = unlimited
+      # FTR_TRUSTED_PROXIES: "*"    # set behind a reverse proxy, so the real client IP and https scheme are used
+      FTR_CACHE_ENABLED: "false"    # "true": cache generated feeds for FTR_CACHE_TTL seconds (default 600)
+      # APP_URL: "https://rss.example.com"   # only behind a reverse proxy that does not forward the host
