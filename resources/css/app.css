@@ -1,9 +1,139 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+/*
+ * Design tokens shared by the builder and the admin area. Raw values live in
+ * custom properties so light and dark follow prefers-color-scheme; Tailwind
+ * utilities reference them through @theme inline.
+ */
+:root {
+    --canvas: oklch(98.4% 0.003 250);
+    --surface: oklch(100% 0 0);
+    --sunken: oklch(96.2% 0.005 250);
+    --ink: oklch(22% 0.015 255);
+    --ink-muted: oklch(46% 0.015 255);
+    --line: oklch(90% 0.006 255);
+    --line-strong: oklch(80% 0.01 255);
+    --accent: oklch(50% 0.13 250);
+    --accent-strong: oklch(42% 0.13 250);
+    --accent-soft: oklch(94.5% 0.03 250);
+    --on-accent: oklch(99% 0 0);
+    --ok: oklch(48% 0.11 155);
+    --ok-soft: oklch(95% 0.04 155);
+    --danger: oklch(50% 0.17 27);
+    --danger-soft: oklch(95.5% 0.03 27);
+    --code-bg: oklch(97% 0.004 250);
+
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --canvas: oklch(17.5% 0.01 255);
+        --surface: oklch(21% 0.012 255);
+        --sunken: oklch(15.5% 0.01 255);
+        --ink: oklch(93% 0.006 255);
+        --ink-muted: oklch(72% 0.012 255);
+        --line: oklch(30% 0.012 255);
+        --line-strong: oklch(40% 0.014 255);
+        --accent: oklch(72% 0.12 250);
+        --accent-strong: oklch(80% 0.1 250);
+        --accent-soft: oklch(30% 0.05 250);
+        --on-accent: oklch(17% 0.02 255);
+        --ok: oklch(76% 0.12 155);
+        --ok-soft: oklch(28% 0.04 155);
+        --danger: oklch(74% 0.13 27);
+        --danger-soft: oklch(29% 0.05 27);
+        --code-bg: oklch(15% 0.01 255);
+
+        color-scheme: dark;
+    }
+}
+
+@theme inline {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
+    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+
+    --color-canvas: var(--canvas);
+    --color-surface: var(--surface);
+    --color-sunken: var(--sunken);
+    --color-ink: var(--ink);
+    --color-ink-muted: var(--ink-muted);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-accent: var(--accent);
+    --color-accent-strong: var(--accent-strong);
+    --color-accent-soft: var(--accent-soft);
+    --color-on-accent: var(--on-accent);
+    --color-ok: var(--ok);
+    --color-ok-soft: var(--ok-soft);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-code: var(--code-bg);
+
+    --shadow-raised: 0 1px 2px oklch(20% 0.02 255 / 0.06), 0 4px 12px oklch(20% 0.02 255 / 0.05);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+    html {
+        @apply bg-canvas text-ink antialiased;
+        font-feature-settings: 'tnum' 0;
+    }
+
+    ::selection {
+        background: var(--accent-soft);
+        color: var(--ink);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    input, select, textarea {
+        caret-color: var(--accent);
+    }
+
+    a {
+        text-underline-offset: 0.2em;
+        text-decoration-thickness: 1px;
+    }
+
+    * {
+        scrollbar-color: var(--line-strong) transparent;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    /* Extracted article HTML rendered in the preview tab. */
+    .reader {
+        @apply font-serif text-[1.0625rem] leading-relaxed text-ink;
+        max-width: 68ch;
+
+        & > * + * { margin-top: 0.9em; }
+        & h1, & h2, & h3, & h4 { @apply font-sans font-semibold leading-snug text-balance; margin-top: 1.4em; }
+        & h1 { font-size: 1.4em; }
+        & h2 { font-size: 1.2em; }
+        & h3, & h4 { font-size: 1.05em; }
+        & a { @apply text-accent underline; }
+        & img { @apply h-auto max-w-full rounded-md; }
+        & figcaption { @apply mt-1.5 font-sans text-sm text-ink-muted; }
+        & blockquote { @apply border-l border-line-strong pl-4 text-ink-muted italic; }
+        & ul { @apply list-disc pl-6; }
+        & ol { @apply list-decimal pl-6; }
+        & pre, & code { @apply font-mono text-[0.875em]; }
+        & pre { @apply overflow-x-auto rounded-md bg-code p-3; }
+        & table { @apply w-full border-collapse font-sans text-sm; }
+        & th, & td { @apply border-b border-line px-2 py-1.5 text-left align-top; }
+    }
 }
