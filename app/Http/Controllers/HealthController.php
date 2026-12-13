@@ -12,20 +12,7 @@ final class HealthController extends Controller
     {
         return response()->json([
             'status' => 'ok',
-            'php' => PHP_VERSION,
-            'cache' => config('cache.default'),
-            'patterns' => $this->patternDirectoryIsWritable(),
+            'version' => config('app.version'),
         ]);
-    }
-
-    private function patternDirectoryIsWritable(): bool
-    {
-        $path = config('site-patterns.custom_path');
-
-        if (! is_string($path)) {
-            return false;
-        }
-
-        return is_dir($path) && is_writable($path);
     }
 }

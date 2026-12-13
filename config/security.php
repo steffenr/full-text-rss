@@ -20,7 +20,7 @@ return [
     'max_redirects' => 5,
     'connect_timeout' => 5,
     'timeout' => 20,
-    'max_bytes' => 10 * 1024 * 1024,
+    'max_bytes' => 5 * 1024 * 1024,
     'max_pages' => 3,
     'concurrency' => 6,
     'user_agent' => (string) env('FTR_USER_AGENT', 'Mozilla/5.0 (compatible; FullTextRSS/4.0)'),

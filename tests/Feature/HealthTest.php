@@ -6,5 +6,19 @@ it('exposes health as json', function (): void {
     $this->get('/health')
         ->assertOk()
         ->assertJsonPath('status', 'ok')
-        ->assertJsonStructure(['status', 'php', 'cache', 'patterns']);
+        ->assertExactJsonStructure(['status', 'version']);
+});
+
+it('does not expose the laravel default health route', function (): void {
+    $this->get('/up')->assertNotFound();
+});
+
+it('reports the version the image was built with', function (): void {
+    config()->set('app.version', '1.2.3');
+
+    $this->get('/health')->assertOk()->assertJsonPath('version', '1.2.3');
+});
+
+it('reports dev when no version was built in', function (): void {
+    expect(config('app.version'))->toBe('dev');
 });

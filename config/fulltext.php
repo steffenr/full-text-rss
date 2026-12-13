@@ -88,7 +88,7 @@ return [
     'key_required' => (bool) env('FTR_KEY_REQUIRED', false),
     'api_keys' => [],
     'cors' => (bool) env('FTR_CORS', false),
-    'rate_limit' => (int) env('FTR_RATE_LIMIT', 0),
+    'rate_limit' => (int) env('FTR_RATE_LIMIT', 60),
 
     /*
     |--------------------------------------------------------------------------

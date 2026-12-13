@@ -83,7 +83,7 @@ it('requires a key when configured', function (): void {
 });
 
 it('redirects a plaintext key to its hashed form', function (): void {
-    $hash = sha1('secret-two'.'https://x.test/a');
+    $hash = hash_hmac('sha256', 'https://x.test/a', 'secret-two');
 
     $this->get(feedUrl('key=secret-two'))
         ->assertRedirect()
@@ -94,7 +94,14 @@ it('redirects a plaintext key to its hashed form', function (): void {
 it('accepts a plaintext key without redirect and hides it in the self link', function (): void {
     $response = $this->get(feedUrl('key=secret-one&key_redirect=0'))->assertOk();
 
-    expect($response->getContent())->not->toContain('secret-one')->toContain('hash='.sha1('secret-one'.'https://x.test/a'));
+    expect($response->getContent())->not->toContain('secret-one')->toContain('hash='.hash_hmac('sha256', 'https://x.test/a', 'secret-one'));
+});
+
+it('accepts the hmac form of a hashed key too', function (): void {
+    config(['fulltext.message_prepend' => '<p>Upgrade!</p>']);
+    $hash = hash_hmac('sha256', 'https://x.test/a', 'secret-one');
+
+    $this->get(feedUrl('key=0&hash='.$hash))->assertOk()->assertDontSee('Upgrade!', false);
 });
 
 it('accepts a hashed key and applies the key tier', function (): void {
@@ -177,6 +184,14 @@ it('rate limits feed and extract requests per client when configured', function 
         ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
         ->assertHeader('Retry-After');
     $this->get('/health')->assertOk();
+});
+
+it('rate limits the builder preview too', function (): void {
+    config(['fulltext.rate_limit' => 1]);
+    RateLimiter::clear('ftr-endpoints');
+
+    $this->get('/preview')->assertStatus(422);
+    $this->get('/preview')->assertStatus(429);
 });
 
 it('does not rate limit when the limit is zero', function (): void {
