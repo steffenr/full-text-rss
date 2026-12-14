@@ -32,7 +32,7 @@ final readonly class Rss2Writer implements FeedWriter
 
     public function write(Feed $feed): string
     {
-        $writer = new XMLWriter;
+        $writer = new SanitizingXmlWriter;
         $writer->openMemory();
         $writer->setIndent(true);
         $writer->setIndentString('  ');
@@ -86,17 +86,7 @@ final readonly class Rss2Writer implements FeedWriter
         $writer->endElement();
         $writer->endDocument();
 
-        return self::withoutForbiddenCharacters($writer->outputMemory());
-    }
-
-    /**
-     * XMLWriter passes C0 controls (other than tab, LF, CR) and U+FFFE/U+FFFF
-     * through unescaped; XML 1.0 forbids them, and a single one makes readers
-     * reject the whole feed. They carry no meaning in feed text, so drop them.
-     */
-    private static function withoutForbiddenCharacters(string $xml): string
-    {
-        return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x{FFFE}\x{FFFF}]/u', '', $xml) ?? $xml;
+        return $writer->outputMemory();
     }
 
     private function writeItem(XMLWriter $writer, FeedItem $item): void
