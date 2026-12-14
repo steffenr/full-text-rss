@@ -93,7 +93,10 @@ final readonly class PatternArchive
                 continue;
             }
 
-            $content = $zip->getFromIndex($index, $this->maxEntryBytes + 1);
+            // Read exactly the declared size: PHP keeps the whole requested
+            // buffer alive per returned string, so a generous cap here would
+            // pin maxEntryBytes for every small file in the archive.
+            $content = $zip->getFromIndex($index, $stat['size']);
 
             if ($content === false || strlen($content) > $this->maxEntryBytes) {
                 throw new PatternImportError(sprintf('%s could not be read.', $basename));
