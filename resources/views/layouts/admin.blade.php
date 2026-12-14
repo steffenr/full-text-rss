@@ -39,5 +39,6 @@
         @endif
         @yield('content')
     </main>
+    <x-app-footer />
 </body>
 </html>
