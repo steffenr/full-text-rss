@@ -41,6 +41,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     labels: ["dependencies", "docker"]
+    ignore:
+      # The project stays on PHP 8.5: take 8.5.x image updates, not a new minor.
+      - dependency-name: "php"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

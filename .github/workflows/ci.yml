@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.5', '8.6']
+        php: ['8.5']
     env:
       # No MySQL or Redis service is needed: phpunit.xml runs the tests on array cache and sessions.
       # (Setting CACHE_STORE here would override it and let rate-limit state leak between tests.)
