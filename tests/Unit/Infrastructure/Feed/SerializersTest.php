@@ -82,8 +82,20 @@ it('drops characters xml 1.0 forbids so the feed stays parseable', function (): 
     $xml = new Rss2Writer()->write($dirty);
     $document = new DOMDocument;
 
+    // Assert on the parsed document, not on raw bytes: some libxml builds replace a forbidden
+    // character with U+FFFD while writing, others pass it through. The feed must read the same.
     expect($document->loadXML($xml))->toBeTrue()
         ->and($xml)->not->toMatch('/[\x00-\x08\x0B\x0C\x0E-\x1F]/')
-        ->and($xml)->toContain('Title  here')
-        ->and($xml)->toContain("Pastedfromword\tkept\nlines");
+        ->and($xml)->not->toContain("\u{FFFD}");
+
+    $xpath = new DOMXPath($document);
+    $xpath->registerNamespace('dc', 'http://purl.org/dc/elements/1.1/');
+    $xpath->registerNamespace('content', 'http://purl.org/rss/1.0/modules/content/');
+    $text = static fn (string $query): string => (string) $xpath->evaluate('string('.$query.')');
+
+    expect($text('/rss/channel/title'))->toBe('Feed title')
+        ->and($text('/rss/channel/item/title'))->toBe('Title  here')
+        ->and($text('/rss/channel/item/dc:creator'))->toBe('Jane')
+        ->and($text('/rss/channel/item/category'))->toBe('news')
+        ->and($text('/rss/channel/item/content:encoded'))->toBe("<p>Pastedfromword\tkept\nlines</p>");
 });
