@@ -83,14 +83,17 @@ it('skips items without permalinks and duplicates', function (): void {
 });
 
 it('caps max at the configured limit and hard cap', function (): void {
-    config(['fulltext.max_entries' => 10, 'fulltext.max_entries_with_key' => 80]);
+    config(['fulltext.max_entries' => 10]);
     Http::fake([
         'huge.example.com/feed' => Http::response((string) file_get_contents(__DIR__.'/../../Fixtures/feeds/huge.xml'), 200, ['Content-Type' => 'text/xml']),
         'huge.example.com/items/*' => Http::response(articleHtml('Item text.')),
     ]);
 
-    expect(feedHandler()->handle(feedCommand(['url' => 'https://huge.example.com/feed', 'max' => '999']))->feed->items)->toHaveCount(10)
-        ->and(feedHandler()->handle(feedCommand(['url' => 'https://huge.example.com/feed', 'max' => '999']), validKey: true)->feed->items)->toHaveCount(50);
+    expect(feedHandler()->handle(feedCommand(['url' => 'https://huge.example.com/feed', 'max' => '999']))->feed->items)->toHaveCount(10);
+
+    config(['fulltext.max_entries' => 80]);
+
+    expect(feedHandler()->handle(feedCommand(['url' => 'https://huge.example.com/feed', 'max' => '999']))->feed->items)->toHaveCount(50);
 });
 
 it('fetches item pages in one concurrent batch', function (): void {
@@ -123,15 +126,13 @@ it('lets forced config override the request', function (): void {
     expect(feedHandler()->handle(feedCommand(['url' => 'https://x.test/article', 'exc' => '1']))->feed->items)->toHaveCount(1);
 });
 
-it('prepends and appends configured messages without a key only', function (): void {
+it('prepends and appends the configured messages', function (): void {
     config(['fulltext.message_prepend' => '<p>pre</p>', 'fulltext.message_append' => '<p>post</p>']);
     Http::fake(['x.test/*' => Http::response(htmlFixture('article.html'))]);
 
-    $withoutKey = feedHandler()->handle(feedCommand(['url' => 'https://x.test/a']))->feed->items[0]->content;
-    $withKey = feedHandler()->handle(feedCommand(['url' => 'https://x.test/a']), validKey: true)->feed->items[0]->content;
+    $content = feedHandler()->handle(feedCommand(['url' => 'https://x.test/a']))->feed->items[0]->content;
 
-    expect($withoutKey)->toStartWith('<p>pre</p>')->toEndWith('<p>post</p>')
-        ->and($withKey)->not->toContain('<p>pre</p>');
+    expect($content)->toStartWith('<p>pre</p>')->toEndWith('<p>post</p>');
 });
 
 it('turns a single page into a one-item feed', function (): void {

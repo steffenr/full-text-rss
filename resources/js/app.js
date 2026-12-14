@@ -59,7 +59,7 @@ Alpine.data('copy', (value) => ({
 
 /**
  * Saved feeds: named sets of builder settings kept in this browser's local
- * storage. The access key is never stored. Opening a preset loads its settings
+ * storage. Opening a preset loads its settings
  * into the builder (`?preset=<id>` remembers which one, so it can be updated).
  */
 Alpine.data('presets', (config) => {

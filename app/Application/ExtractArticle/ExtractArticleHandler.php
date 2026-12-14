@@ -17,8 +17,8 @@ final readonly class ExtractArticleHandler
 {
     public function __construct(private GenerateFeedHandler $feeds) {}
 
-    public function handle(ExtractRequest $request, string $selfUrl, bool $validKey = false): GenerateFeedResult
+    public function handle(ExtractRequest $request, string $selfUrl): GenerateFeedResult
     {
-        return $this->feeds->handle(new GenerateFeedCommand($request->feed, $selfUrl), $validKey);
+        return $this->feeds->handle(new GenerateFeedCommand($request->feed, $selfUrl));
     }
 }

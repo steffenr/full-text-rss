@@ -36,7 +36,7 @@ final class ExtractController extends Controller
         ExtractArticleHandler $articles,
         PageInspector $inspector,
         SimpleJsonWriter $writer,
-    ): SymfonyResponse {
+    ): Response {
         $input = $request->all();
         $html = $input['inputhtml'] ?? null;
 
@@ -49,10 +49,10 @@ final class ExtractController extends Controller
         }
 
         $extract = ExtractRequest::fromArray($input);
-        $check = $gate->check($request, $extract->feed);
+        $blocked = $gate->check($extract->feed);
 
-        if ($check instanceof SymfonyResponse) {
-            return $check;
+        if ($blocked instanceof SymfonyResponse) {
+            return $blocked;
         }
 
         $callback = $extract->feed->callback;
@@ -65,11 +65,11 @@ final class ExtractController extends Controller
             return match ($extract->feed->debug) {
                 DebugMode::RawHtml => FeedController::plain($inspector->raw($extract->feed)),
                 DebugMode::ParsedHtml => FeedController::plain($inspector->parsed($extract->feed)),
-                default => FeedController::plain(FeedController::diagnostics($articles->handle($extract, $gate->selfUrl($request, $check), $check->valid))),
+                default => FeedController::plain(FeedController::diagnostics($articles->handle($extract, $gate->selfUrl($request)))),
             };
         }
 
-        $result = $articles->handle($extract, $gate->selfUrl($request, $check), $check->valid);
+        $result = $articles->handle($extract, $gate->selfUrl($request));
         $payload = $writer->write($result->feed);
 
         $response = $callback !== null

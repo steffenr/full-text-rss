@@ -45,8 +45,7 @@ their defaults. The ones most installations change:
 | Variable                                  | Default                            | Purpose                                                                                                                                                                           |
 | ----------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FTR_ADMIN_PASSWORD_HASH`                 | empty                              | bcrypt hash for `/admin` (without it, admin login is disabled)                                                                                                                    |
-| `FTR_DEFAULT_ENTRIES` / `FTR_MAX_ENTRIES` | 5 / 10                             | items per feed without an API key (hard cap 50)                                                                                                                                   |
-| `FTR_KEY_REQUIRED`                        | false                              | require an API key; keys go in `config/fulltext.php` → `api_keys`                                                                                                                 |
+| `FTR_DEFAULT_ENTRIES` / `FTR_MAX_ENTRIES` | 15 / 30                            | default and maximum items per feed (hard cap 50)                                                                            |
 | `FTR_CACHE_ENABLED` / `FTR_CACHE_TTL`     | false / 600                        | cache generated feeds in the Laravel cache store                                                                                                                                  |
 | `FTR_XSS_FILTER`                          | user (`true` in the Docker image)  | `true` is recommended for public instances                                                                                                                                        |
 | `FTR_DEBUG`                               | user (`admin` in the Docker image) | `admin` limits `debug=…` diagnostics to logged-in admins                                                                                                                          |
@@ -55,7 +54,7 @@ their defaults. The ones most installations change:
 | `FTR_RATE_LIMIT`                          | 60                                 | requests per minute per client IP on the feed, extract and preview endpoints (0 = unlimited)                                                                                      |
 | `FTR_ALLOW_PRIVATE_NETWORKS`              | false                              | allow fetching private/loopback addresses (keep off in production)                                                                                                                |
 
-URL allow/block lists, API keys, proxies and fingerprints are arrays and live in
+URL allow/block lists, proxies and fingerprints are arrays and live in
 `config/fulltext.php`.
 
 ### Admin password
@@ -152,7 +151,7 @@ One-time repository setup:
 
 ## Compatibility
 
-Endpoints, parameters, response shapes and access keys follow the legacy contract.
+Endpoints, parameters, and response shapes follow the legacy contract.
 [docs/compatibility.md](docs/compatibility.md) has the full matrix and the
 intentional differences (hard item cap of 50, multi-page stops after 3 pages, no
 APCu, and others).

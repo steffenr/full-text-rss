@@ -10,23 +10,19 @@ use App\Domain\Url\Url;
 use App\Domain\Url\UrlPolicy;
 use App\Http\Requests\FeedRequest;
 use App\Http\Responses\PlainTextError;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Http\Response;
 
 /**
  * Everything the public endpoints check before any work is done: service
- * switch, URL presence/validity, allow/block lists and access keys. Only
+ * switch, URL presence/validity and allow/block lists. Only
  * these produce error responses; everything else degrades to defaults.
  */
 final readonly class FeedGate
 {
-    public function __construct(
-        private UrlPolicy $policy,
-        private ApiKeys $keys,
-    ) {}
+    public function __construct(private UrlPolicy $policy) {}
 
-    public function check(Request $http, FeedRequest $feed): Response|KeyCheck
+    public function check(FeedRequest $feed): ?Response
     {
         if (! config()->boolean('fulltext.enabled', true)) {
             return PlainTextError::make('Full-Text RSS is disabled on this server.', 503);
@@ -44,34 +40,18 @@ final readonly class FeedGate
             return PlainTextError::make($exception->getMessage(), 403);
         }
 
-        $check = $this->keys->check($feed->key, $feed->hash, $feed->url);
-
-        if (! $check->valid && config()->boolean('fulltext.key_required')) {
-            return PlainTextError::make('A valid key must be supplied.', 403);
-        }
-
-        // Only GET/HEAD can be replayed from a URL: a redirected POST would
-        // lose its body (inputhtml) and the hash would cover a placeholder URL.
-        if ($check->valid && $check->plaintext && $feed->keyRedirect && $http->isMethodSafe() && ! $http->filled('inputhtml')) {
-            return new RedirectResponse($this->selfUrl($http, $check));
-        }
-
-        return $check;
+        return null;
     }
 
     /**
-     * The URL of this very request with the key replaced by its index and
-     * hash, so the plaintext key never leaves the server again.
+     * The URL of this very request. `inputhtml` is dropped, and so are the
+     * `key`, `hash` and `key_redirect` parameters of the classic app, which
+     * are accepted from old subscriptions but have no meaning here.
      */
-    public function selfUrl(Request $http, KeyCheck $check): string
+    public function selfUrl(Request $http): string
     {
         $params = array_merge($http->query->all(), $http->request->all());
-        unset($params['inputhtml'], $params['key'], $params['hash']);
-
-        if ($check->valid) {
-            $params['key'] = $check->index;
-            $params['hash'] = $check->hash;
-        }
+        unset($params['inputhtml'], $params['key'], $params['hash'], $params['key_redirect']);
 
         $url = $params['url'] ?? null;
         unset($params['url']);

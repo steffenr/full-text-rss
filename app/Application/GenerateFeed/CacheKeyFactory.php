@@ -8,19 +8,18 @@ use App\Http\Requests\FeedRequest;
 
 /**
  * Feed cache key: sha256 over every request input that changes the generated
- * feed, in a fixed order. Output-only inputs (format, callback, debug) and
- * the key's value are excluded; only the key tier counts.
+ * feed, in a fixed order. Output-only inputs (format, callback, debug) are
+ * excluded.
  */
 final class CacheKeyFactory
 {
-    private const string VERSION = 'v1';
+    private const string VERSION = 'v2';
 
-    public function from(FeedRequest $request, bool $validKey): string
+    public function from(FeedRequest $request): string
     {
         $inputs = [
             'version' => self::VERSION,
             'url' => $request->url,
-            'tier' => $validKey ? 'key' : 'public',
             'max' => $request->max,
             'links' => $request->links->value,
             'images' => $request->images,

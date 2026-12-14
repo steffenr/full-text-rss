@@ -10,8 +10,8 @@ declare(strict_types=1);
 | How `ftr:import-legacy-config` translates `$options->name` assignments
 | from a legacy custom_config.php. `type` validates and converts the value:
 | bool, int, string, tristate (true/false/"user"), mode (kept as written),
-| minutes (converted to seconds), list (array values), array (keys kept;
-| api_keys indexes are part of hashed feed URLs) or credentials
+| minutes (converted to seconds), list (array values), array (keys kept) or
+| credentials
 | (username + password, written as FTR_ADMIN_USERNAME and a password hash).
 |
 */
@@ -21,8 +21,6 @@ return [
     'debug' => ['type' => 'mode', 'env' => 'FTR_DEBUG', 'config' => 'fulltext.debug'],
     'default_entries' => ['type' => 'int', 'env' => 'FTR_DEFAULT_ENTRIES', 'config' => 'fulltext.default_entries'],
     'max_entries' => ['type' => 'int', 'env' => 'FTR_MAX_ENTRIES', 'config' => 'fulltext.max_entries'],
-    'default_entries_with_key' => ['type' => 'int', 'env' => 'FTR_DEFAULT_ENTRIES_WITH_KEY', 'config' => 'fulltext.default_entries_with_key'],
-    'max_entries_with_key' => ['type' => 'int', 'env' => 'FTR_MAX_ENTRIES_WITH_KEY', 'config' => 'fulltext.max_entries_with_key'],
     'content' => ['type' => 'tristate', 'env' => 'FTR_CONTENT', 'config' => 'fulltext.content'],
     'summary' => ['type' => 'tristate', 'env' => 'FTR_SUMMARY', 'config' => 'fulltext.summary'],
     'links' => ['type' => 'string', 'env' => 'FTR_LINKS', 'config' => 'fulltext.links'],
@@ -42,8 +40,6 @@ return [
     'allowed_urls' => ['type' => 'list', 'config' => 'fulltext.allowed_urls'],
     'blocked_urls' => ['type' => 'list', 'config' => 'fulltext.blocked_urls'],
     'blocked_message' => ['type' => 'string', 'env' => 'FTR_BLOCKED_MESSAGE', 'config' => 'fulltext.blocked_message'],
-    'key_required' => ['type' => 'bool', 'env' => 'FTR_KEY_REQUIRED', 'config' => 'fulltext.key_required'],
-    'api_keys' => ['type' => 'array', 'config' => 'fulltext.api_keys'],
     'proxy_servers' => ['type' => 'array', 'config' => 'fulltext.proxies'],
     'cors' => ['type' => 'bool', 'env' => 'FTR_CORS', 'config' => 'fulltext.cors'],
     'admin_credentials' => ['type' => 'credentials'],

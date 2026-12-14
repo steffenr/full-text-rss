@@ -20,7 +20,7 @@ it('falls back to defaults for junk values', function (): void {
         'xss' => 'maybe',
     ]);
 
-    expect($request->max)->toBe(5)
+    expect($request->max)->toBe(15)
         ->and($request->links)->toBe(LinkMode::Preserve)
         ->and($request->format)->toBe(FeedFormat::Rss)
         ->and($request->parser)->toBeNull()
@@ -36,7 +36,7 @@ it('normalises schemes and accepts arrays without error', function (): void {
     ]);
 
     expect($request->url)->toBe('')
-        ->and($request->max)->toBe(5)
+        ->and($request->max)->toBe(15)
         ->and($request->links)->toBe(LinkMode::Preserve);
 });
 
@@ -70,14 +70,12 @@ it('parses the enum parameters case-insensitively', function (): void {
         ->and($request->accept)->toBe(AcceptMode::Feed);
 });
 
-it('treats images and key_redirect as flags with legacy defaults', function (): void {
+it('treats images as a flag with the legacy default', function (): void {
     $default = FeedRequest::fromArray(['url' => 'x.test']);
-    $off = FeedRequest::fromArray(['url' => 'x.test', 'images' => '0', 'key_redirect' => '0']);
+    $off = FeedRequest::fromArray(['url' => 'x.test', 'images' => '0']);
 
     expect($default->images)->toBeTrue()
-        ->and($default->keyRedirect)->toBeTrue()
-        ->and($off->images)->toBeFalse()
-        ->and($off->keyRedirect)->toBeFalse();
+        ->and($off->images)->toBeFalse();
 });
 
 it('parses tri-state content flags', function (mixed $value, ?bool $expected): void {
@@ -103,12 +101,10 @@ it('maps the html parameter onto accept mode', function (): void {
 it('ignores booleans and nested arrays for string fields', function (): void {
     $request = FeedRequest::fromArray([
         'url' => 'x.test',
-        'key' => true,
         'siteconfig' => ['a' => 'b'],
         'callback' => 42,
     ]);
 
-    expect($request->key)->toBeNull()
-        ->and($request->siteConfig)->toBeNull()
+    expect($request->siteConfig)->toBeNull()
         ->and($request->callback)->toBe('42');
 });

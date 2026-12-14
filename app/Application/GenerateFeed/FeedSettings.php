@@ -11,8 +11,7 @@ namespace App\Application\GenerateFeed;
 final readonly class FeedSettings
 {
     public function __construct(
-        public int $maxEntries = 10,
-        public int $maxEntriesWithKey = 10,
+        public int $maxEntries = 30,
         public int $hardMaxEntries = 50,
         public ?bool $content = null,
         public ?bool $summary = null,
@@ -43,8 +42,7 @@ final readonly class FeedSettings
         $ttl = $cache['ttl'] ?? null;
 
         return new self(
-            maxEntries: self::int($config['max_entries'] ?? null, 10),
-            maxEntriesWithKey: self::int($config['max_entries_with_key'] ?? null, 10),
+            maxEntries: self::int($config['max_entries'] ?? null, 30),
             hardMaxEntries: self::int($config['hard_max_entries'] ?? null, 50),
             content: self::triState($config['content'] ?? null),
             summary: self::triState($config['summary'] ?? null),
@@ -67,11 +65,11 @@ final readonly class FeedSettings
     }
 
     /**
-     * Tier limit clamped by the hard cap.
+     * The requested item count clamped by the configured and hard limits.
      */
-    public function maxItems(int $requested, bool $validKey): int
+    public function maxItems(int $requested): int
     {
-        return max(1, min($requested, $validKey ? $this->maxEntriesWithKey : $this->maxEntries, $this->hardMaxEntries));
+        return max(1, min($requested, $this->maxEntries, $this->hardMaxEntries));
     }
 
     private static function triState(mixed $value): ?bool

@@ -28,7 +28,7 @@ final class BuilderController extends Controller
      * Parameters the builder form owns, in the order they appear in feed URLs.
      */
     private const array PARAMETERS = [
-        'url', 'key', 'max', 'links', 'images', 'summary', 'format', 'lang', 'xss', 'exc',
+        'url', 'max', 'links', 'images', 'summary', 'format', 'lang', 'xss', 'exc',
         'parser', 'use_effective_url', 'use_extracted_title', 'debug',
     ];
 
@@ -48,18 +48,14 @@ final class BuilderController extends Controller
     ): View|SymfonyResponse {
         $input = $request->query->all();
         $feed = FeedRequest::fromArray($input);
-        $check = $gate->check($request, $feed);
+        $blocked = $gate->check($feed);
 
-        if ($check instanceof Response) {
-            return response($this->form($input, (string) $check->getContent()), 422);
-        }
-
-        if ($check instanceof SymfonyResponse) {
-            return $check;
+        if ($blocked instanceof Response) {
+            return response($this->form($input, (string) $blocked->getContent()), 422);
         }
 
         $feedUrl = $this->feedUrl($input);
-        $result = $feeds->handle(new GenerateFeedCommand($feed, $feedUrl), $check->valid);
+        $result = $feeds->handle(new GenerateFeedCommand($feed, $feedUrl));
 
         return view('builder.result', [
             'feed' => $result->feed,
@@ -86,11 +82,11 @@ final class BuilderController extends Controller
             'values' => array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $input),
             'error' => $error,
             'defaults' => [
-                'max' => config()->integer('fulltext.default_entries', 5),
-                'limit' => config()->integer('fulltext.max_entries', 10),
+                'max' => config()->integer('fulltext.default_entries', 15),
+                'limit' => config()->integer('fulltext.max_entries', 30),
             ],
             'presets' => [
-                'parameters' => array_values(array_diff(self::PARAMETERS, ['key'])),
+                'parameters' => self::PARAMETERS,
                 'feedUrl' => route('feed.modern'),
                 'builderUrl' => route('builder.index'),
             ],

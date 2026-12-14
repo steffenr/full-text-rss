@@ -15,7 +15,7 @@ final class DashboardController extends Controller
 {
     private const array EXTENSIONS = ['intl', 'mbstring', 'dom', 'libxml', 'curl', 'tidy', 'openssl'];
 
-    private const array SECRET_KEYS = ['api_keys', 'password', 'password_hash', 'key', 'secret', 'token'];
+    private const array SECRET_KEYS = ['password', 'password_hash', 'key', 'secret', 'token'];
 
     public function __invoke(): View
     {

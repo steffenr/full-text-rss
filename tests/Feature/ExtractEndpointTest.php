@@ -64,9 +64,7 @@ it('returns the null payload when nothing can be extracted', function (): void {
         ->assertJsonPath('title', null);
 });
 
-it('answers a keyed post with inputhtml directly instead of redirecting', function (array $input): void {
-    config(['fulltext.api_keys' => ['secret-one']]);
-
+it('answers a post with inputhtml and a legacy key directly instead of redirecting', function (array $input): void {
     $this->post('/extract.php', ['key' => 'secret-one', 'inputhtml' => htmlFixture('article.html'), ...$input])
         ->assertOk()
         ->assertJsonPath('title', 'A Sample Article');
@@ -75,10 +73,6 @@ it('answers a keyed post with inputhtml directly instead of redirecting', functi
     'without url' => [[]],
 ]);
 
-it('still redirects a keyed get to the hashed form', function (): void {
-    config(['fulltext.api_keys' => ['secret-one']]);
-
-    $this->get('/extract.php?url='.urlencode('https://x.test/a').'&key=secret-one')
-        ->assertRedirect()
-        ->assertRedirectContains('hash=');
+it('answers a get with a legacy key directly instead of redirecting', function (): void {
+    $this->get('/extract.php?url='.urlencode('https://x.test/a').'&key=secret-one')->assertOk();
 });
