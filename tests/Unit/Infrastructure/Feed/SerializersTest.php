@@ -82,8 +82,16 @@ it('drops characters xml 1.0 forbids so the feed stays parseable', function (): 
     $xml = new Rss2Writer()->write($dirty);
     $document = new DOMDocument;
 
-    expect($document->loadXML($xml))->toBeTrue()
-        ->and($xml)->not->toMatch('/[\x00-\x08\x0B\x0C\x0E-\x1F]/')
+    expect($document->loadXML($xml))->toBeTrue();
+
+    // TEMP diagnostic: show the real item title (hex) and libxml/pcre versions in the CI failure.
+    $titles = [];
+    foreach ($document->getElementsByTagName('title') as $node) {
+        $titles[] = bin2hex($node->textContent);
+    }
+    expect([$titles, LIBXML_DOTTED_VERSION, PCRE_VERSION, PHP_OS, php_uname('m'), ini_get('pcre.jit')])->toBe(['diag']);
+
+    expect($xml)->not->toMatch('/[\x00-\x08\x0B\x0C\x0E-\x1F]/')
         ->and($xml)->toContain('Title  here')
         ->and($xml)->toContain("Pastedfromword\tkept\nlines");
 });
