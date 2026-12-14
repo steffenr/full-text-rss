@@ -29,5 +29,6 @@
     <main id="main" class="mx-auto max-w-6xl px-5 py-8 sm:py-10">
         @yield('content')
     </main>
+    <x-app-footer />
 </body>
 </html>
