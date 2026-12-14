@@ -58,9 +58,27 @@ their defaults. The ones most installations change:
 URL allow/block lists, API keys, proxies and fingerprints are arrays and live in
 `config/fulltext.php`.
 
-Hash an admin password with
-`php artisan tinker --execute 'echo Hash::make("your-password");'` and put the
-result in single quotes in `.env`.
+### Admin password
+
+The admin panel stays disabled until `FTR_ADMIN_PASSWORD_HASH` holds a bcrypt
+hash of your password. The username is `admin`.
+
+With Docker, generate the hash using the image itself (no local PHP needed). The
+command prompts for the password, so it does not end up in your shell history:
+
+```bash
+docker run --rm -it --entrypoint php steffenr/full-text-rss:latest \
+  -r 'echo password_hash(readline("Password: "), PASSWORD_BCRYPT), PHP_EOL;'
+```
+
+From a source checkout, run
+`php artisan tinker --execute 'echo Hash::make("your-password");'` instead.
+
+The hash contains `$` characters, so quote it correctly:
+
+- `docker run`: `-e 'FTR_ADMIN_PASSWORD_HASH=$2y$12$...'` (single quotes)
+- `.env` file: `FTR_ADMIN_PASSWORD_HASH='$2y$12$...'` (single quotes)
+- Compose file: write every `$` as `$$`
 
 ### Site patterns
 
