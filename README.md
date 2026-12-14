@@ -115,6 +115,8 @@ The image is on Docker Hub for `linux/amd64` and `linux/arm64`, tagged `latest`,
 docker run -d --name full-text-rss -p 8080:8080 \
   -e APP_KEY="base64:$(openssl rand -base64 32)" \
   -v ftr-storage:/var/www/html/storage \
+  -v ftr-patterns:/var/www/html/site_config/standard \
+  -v ftr-custom:/var/www/html/site_config/custom \
   --restart unless-stopped \
   steffenr/full-text-rss:latest      # http://localhost:8080
 ```
