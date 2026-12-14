@@ -19,7 +19,7 @@ panel for site patterns.
 
 ## Requirements
 
-- PHP 8.5 or 8.6 with `intl`, `mbstring`, `dom`, `curl` and `zip`
+- PHP 8.5 with `intl`, `mbstring`, `dom`, `curl` and `zip`
   (`tidy` is optional; without it `tidy` directives are skipped)
 - Composer 2, Node 26 (to build the front-end)
 - No database server: sessions and cache use files by default
@@ -146,7 +146,7 @@ php artisan test --compact             # Unit, Feature, Contract, Parity, Archit
 ```
 
 Tests never touch the network: HTTP is faked and DNS is pinned to a fixed public
-address. CI runs the full gate on PHP 8.5 and 8.6, builds the front-end and
+address. CI runs the full gate on PHP 8.5, builds the front-end and
 smoke-tests the Docker image.
 
 ## Licensing and clean-room note
