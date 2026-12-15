@@ -17,6 +17,8 @@ panel for site patterns.
   extraction, and an importer for the community pattern collection.
 - **Health** `/health`: liveness JSON for load balancers and containers.
 
+**Documentation:** <https://steffenr.github.io/full-text-rss/docs/> covers the architecture, the reasons for the rewrite, hosting (plain, Docker, Unraid), configuration and usage. Its source is in `docs-site/` (VitePress): `cd docs-site && npm ci && npm run dev`.
+
 ## Support
 
 Full-Text RSS is a spare-time project and stays free software. If it is useful to you:

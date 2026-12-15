@@ -1,0 +1,49 @@
+/* Brand colours follow the project page (accent hue 250). */
+:root {
+  --vp-c-brand-1: oklch(50% 0.13 250);
+  --vp-c-brand-2: oklch(56% 0.13 250);
+  --vp-c-brand-3: oklch(46% 0.13 250);
+  --vp-c-brand-soft: oklch(50% 0.13 250 / 0.14);
+}
+.dark {
+  --vp-c-brand-1: oklch(76% 0.12 250);
+  --vp-c-brand-2: oklch(70% 0.12 250);
+  --vp-c-brand-3: oklch(64% 0.12 250);
+  --vp-c-brand-soft: oklch(72% 0.12 250 / 0.16);
+}
+.mermaid { margin: 1.5rem 0; }
+
+/* VitePress sets a roomy line-height on prose. Inside diagrams that makes labels taller than the boxes Mermaid
+   measured for them, which clips the last line. */
+.mermaid foreignObject div,
+.mermaid foreignObject p,
+.mermaid .nodeLabel,
+.mermaid .edgeLabel {
+  line-height: 1.25 !important;
+  margin: 0 !important;
+}
+
+/* Click-to-enlarge viewer (see mermaid-zoom.ts) */
+.mermaid[data-mz-ready] { cursor: zoom-in; border-radius: 8px; }
+.mermaid[data-mz-ready]:hover { outline: 1px solid var(--vp-c-divider); outline-offset: 6px; }
+body.mz-open { overflow: hidden; }
+.mz-overlay { position: fixed; inset: 0; z-index: 200; background: var(--vp-c-bg); display: flex; }
+.mz-stage { flex: 1; display: grid; place-items: center; overflow: hidden; cursor: grab; touch-action: none; }
+.mz-stage.mz-dragging { cursor: grabbing; }
+.mz-canvas { width: min(94vw, 1600px); height: 86vh; transform-origin: center; will-change: transform; }
+.mz-toolbar { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; }
+.mz-toolbar button {
+  min-width: 40px; height: 40px; padding: 0 12px; border-radius: 8px; cursor: pointer; font-size: 16px;
+  color: var(--vp-c-text-1); background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider);
+}
+.mz-toolbar button:hover { border-color: var(--vp-c-brand-1); color: var(--vp-c-brand-1); }
+.mz-hint { position: absolute; bottom: 12px; left: 0; right: 0; margin: 0; text-align: center; font-size: 13px; color: var(--vp-c-text-3); pointer-events: none; }
+
+/* Home page: let the hero and feature cards use the same width as the header bar
+   (VitePress caps them at 1152px, the navbar spans the full layout width). */
+@media (min-width: 960px) {
+  .VPHome .VPHero .container,
+  .VPHome .VPFeatures .container {
+    max-width: calc(var(--vp-layout-max-width) - 64px);
+  }
+}
