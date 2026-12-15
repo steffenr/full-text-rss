@@ -76,9 +76,21 @@ container. The appdata folders are untouched.
 
 ## 4. Behind a reverse proxy (SWAG, Nginx Proxy Manager, Traefik)
 
-The container speaks plain HTTP on port 8080; the proxy terminates TLS. Proxy target: scheme `http`, host = the Unraid
-IP (or the container name, if the proxy is in the same Docker network), port `8080`. If the generated feed URLs show
-the wrong address, set *Public URL* (`APP_URL`) to the address your readers use.
+The container speaks plain HTTP on port 8080 and has no setting that makes it serve HTTPS itself; the proxy terminates
+TLS. Plain HTTP on your LAN is fine, HTTPS matters once the app is reachable from the internet.
+
+1. **Proxy target:** scheme `http`, host = the Unraid IP (or the container name, if the proxy is in the same Docker
+   network), port `8080`.
+2. **Trusted proxies** (`FTR_TRUSTED_PROXIES`): set the proxy's IP or CIDR (for example `172.18.0.0/16` for a custom
+   Docker network), or `*` if only the proxy can reach port 8080. Without it the app ignores the proxy's
+   `X-Forwarded-*` headers: feed links come out as `http://`, and every visitor shares the proxy's IP for the rate limit
+   and the admin login throttle.
+3. **Public URL** (`APP_URL`): the address your readers use, for example `https://rss.example.com`. An `https://`
+   address also makes session cookies secure.
+4. Restart the container, open the HTTPS address and check that the builder's feed URLs start with `https://`.
+
+If the proxy runs on the same host and you also keep port 8080 open to the LAN, that direct HTTP access keeps working.
+Do not publish port 8080 to the internet when `FTR_TRUSTED_PROXIES` is `*`: anyone reaching it could forge the headers.
 
 Feed fetches can take a while on slow sites; raise the proxy's read timeout to at least 60 seconds.
 
