@@ -17,13 +17,6 @@ panel for site patterns.
   extraction, and an importer for the community pattern collection.
 - **Health** `/health`: liveness JSON for load balancers and containers.
 
-## Requirements
-
-- PHP 8.5 with `intl`, `mbstring`, `dom`, `curl` and `zip`
-  (`tidy` is optional; without it `tidy` directives are skipped)
-- Composer 2, Node 26 (to build the front-end)
-- No database server: sessions and cache use files by default
-
 ## Support
 
 Full-Text RSS is a spare-time project and stays free software. If it is useful to you:
@@ -31,6 +24,13 @@ Full-Text RSS is a spare-time project and stays free software. If it is useful t
 <a href="https://buymeacoffee.com/steffenr"><img
   src="https://camo.githubusercontent.com/c28781810ec561314c0480f2a773391df0006ce9f6fc92c1e36dee408ab2869e/68747470733a2f2f63646e2e6275796d6561636f666665652e636f6d2f627574746f6e732f76322f64656661756c742d79656c6c6f772e706e67"
   alt="Buy Me a Coffee" width="150" height="42"></a>
+  
+## Requirements
+
+- PHP 8.5 with `intl`, `mbstring`, `dom`, `curl` and `zip`
+  (`tidy` is optional; without it `tidy` directives are skipped)
+- Composer 2, Node 26 (to build the front-end)
+- No database server: sessions and cache use files by default
 
 ## Install
 
