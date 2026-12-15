@@ -36,12 +36,12 @@ final class FeedController extends Controller
         PageInspector $inspector,
         Rss2Writer $rss,
         FeedJsonWriter $json,
-    ): SymfonyResponse {
+    ): Response {
         $feed = FeedRequest::fromArray($request->all());
-        $check = $gate->check($request, $feed);
+        $blocked = $gate->check($feed);
 
-        if ($check instanceof SymfonyResponse) {
-            return $check;
+        if ($blocked instanceof SymfonyResponse) {
+            return $blocked;
         }
 
         $callback = $feed->format === FeedFormat::Json ? $feed->callback : null;
@@ -54,11 +54,11 @@ final class FeedController extends Controller
             return match ($feed->debug) {
                 DebugMode::RawHtml => self::plain($inspector->raw($feed)),
                 DebugMode::ParsedHtml => self::plain($inspector->parsed($feed)),
-                default => self::plain(self::diagnostics($feeds->handle(new GenerateFeedCommand($feed, $gate->selfUrl($request, $check)), $check->valid))),
+                default => self::plain(self::diagnostics($feeds->handle(new GenerateFeedCommand($feed, $gate->selfUrl($request))))),
             };
         }
 
-        $result = $feeds->handle(new GenerateFeedCommand($feed, $gate->selfUrl($request, $check)), $check->valid);
+        $result = $feeds->handle(new GenerateFeedCommand($feed, $gate->selfUrl($request)));
 
         $response = match (true) {
             $callback !== null => new Response(JsonpCallback::wrap($callback, $json->write($result->feed)), 200, ['Content-Type' => 'application/javascript; charset=UTF-8']),

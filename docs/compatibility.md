@@ -33,7 +33,7 @@ Accepted with legacy meaning on the feed endpoint:
 | Parameter | Values |
 |---|---|
 | `url` | feed or page URL; bare host names get `http://`; `sec://` → `https://`, `feed://` → `http://` |
-| `key`, `hash`, `key_redirect` | API key (plaintext, or index + `hmac_sha256(url, key)`; the legacy `sha1(key . url)` is still accepted); `key_redirect=0` skips the redirect to the hashed form |
+| `key`, `hash`, `key_redirect` | Accepted and ignored: this server has no access keys. Old subscriptions that carry them keep working; the parameters are dropped from the feed's self-link |
 | `max` | item count, clamped to the configured maximum and the hard cap |
 | `links` | `preserve`, `footnotes`, `remove` |
 | `images`, `content`, `summary`, `exc`, `xss`, `html` | `0` or `1` |
@@ -57,7 +57,6 @@ response, always as plain text:
 | missing `url` | 400 `No URL supplied` |
 | unusable `url` | 400 `Invalid URL supplied` |
 | blocked URL | 403 with the configured blocked message |
-| key required but missing or wrong | 403 `A valid key must be supplied.` |
 | `inputhtml` over 2 MB | 413 |
 
 User input never causes a 500.
@@ -91,13 +90,12 @@ endpoint answers conditional requests (`ETag`, `Last-Modified`, 304).
 
 ## Access keys
 
-- Plaintext keys are accepted (`key=<value>`) and compared in constant time.
-- A plaintext key redirects to `key=<index>&hash=hmac_sha256(url, key)` (the legacy `sha1(key . url)` hash is still accepted) unless
-  `key_redirect=0`, so the key never appears in subscribed URLs. Feed self-links
-  use the hashed form.
-- Keys are never logged. Failed inputs log only the host name.
-- Keys keep their configured index. The legacy config importer preserves the
-  indexes so existing hashed URLs stay valid.
+There are none. The classic app's `api_keys`, `key_required` and the `*_with_key`
+limits are not implemented, so every request gets the same limits
+(`max_entries`, capped at 50). `key`, `hash` and `key_redirect` are still read
+from old URLs and ignored, and the legacy config importer lists the matching
+options as not mapped. Restrict access to a public server with the rate limit,
+`allowed_urls`, or your reverse proxy.
 
 ## Site patterns
 
@@ -132,8 +130,8 @@ most-specific first. `custom/` overrides `standard/` directive by directive.
 - Item pages of a feed are fetched in one concurrent batch without per-site
   `http_header` values. Pattern headers apply to the requested URL and to
   multi-page follow-ups only.
-- Keyed requests without `max` use `default_entries`, not
-  `default_entries_with_key`. Both default to 5.
+- Access keys are not implemented (see above). `default_entries` and
+  `max_entries` default to 15 and 30.
 - Only generated feeds are cached. There is no separate per-article cache, no
   "cache on second hit" mode and no `ftr:patterns:cache` command.
 - Admin pages send no Content-Security-Policy header yet. Alpine needs

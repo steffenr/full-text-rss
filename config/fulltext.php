@@ -21,15 +21,12 @@ return [
     | Entry limits
     |--------------------------------------------------------------------------
     |
-    | The "with key" tier applies when a valid API key was supplied. The hard
-    | cap clamps every request no matter which tier or parameter was used.
+    | The hard cap clamps every request no matter which parameter was used.
     |
     */
 
-    'default_entries' => (int) env('FTR_DEFAULT_ENTRIES', 5),
-    'max_entries' => (int) env('FTR_MAX_ENTRIES', 10),
-    'default_entries_with_key' => (int) env('FTR_DEFAULT_ENTRIES_WITH_KEY', 5),
-    'max_entries_with_key' => (int) env('FTR_MAX_ENTRIES_WITH_KEY', 10),
+    'default_entries' => (int) env('FTR_DEFAULT_ENTRIES', 15),
+    'max_entries' => (int) env('FTR_MAX_ENTRIES', 30),
     'hard_max_entries' => 50,
 
     /*
@@ -85,8 +82,6 @@ return [
     'allowed_urls' => [],
     'blocked_urls' => [],
     'blocked_message' => (string) env('FTR_BLOCKED_MESSAGE', '<strong>URL blocked</strong>'),
-    'key_required' => (bool) env('FTR_KEY_REQUIRED', false),
-    'api_keys' => [],
     'cors' => (bool) env('FTR_CORS', false),
     'rate_limit' => (int) env('FTR_RATE_LIMIT', 60),
 

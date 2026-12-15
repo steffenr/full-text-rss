@@ -19,15 +19,13 @@
                 <x-field name="url" label="Feed or article URL" type="url" inputmode="url" autocomplete="url" required
                     placeholder="https://example.com/feed.xml" :value="$values['url'] ?? ''"
                     hint="RSS, Atom and RDF feeds are expanded item by item; any other page becomes a single-item feed." />
-                <x-field name="key" label="Access key" type="password" autocomplete="off" :value="$values['key'] ?? ''"
-                    hint="Optional. Raises the item limit; the key is replaced by a hash in generated URLs." />
             </fieldset>
 
             <fieldset class="grid gap-5 border-t border-line pt-7">
                 <legend class="float-left mb-1 text-sm font-semibold text-ink">Output</legend>
                 <div class="clear-both grid gap-5 sm:grid-cols-3">
                     <x-field name="max" label="Items" type="number" min="1" :max="$defaults['limit']" :value="$values['max'] ?? $defaults['max']"
-                        hint="Up to {{ $defaults['limit'] }} without a key." />
+                        hint="Up to {{ $defaults['limit'] }}." />
                     <x-select name="links" label="Links" :value="$values['links'] ?? 'preserve'"
                         :options="['preserve' => 'Keep links', 'footnotes' => 'As footnotes', 'remove' => 'Remove links']" />
                     <x-select name="format" label="Format" :value="$values['format'] ?? 'rss'"

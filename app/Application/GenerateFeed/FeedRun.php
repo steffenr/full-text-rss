@@ -35,7 +35,6 @@ final class FeedRun
 
     public function __construct(
         public readonly GenerateFeedCommand $command,
-        public readonly bool $validKey,
         public readonly FeedPolicy $policy,
         float $budgetSeconds = INF,
     ) {

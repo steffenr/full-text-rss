@@ -5,18 +5,18 @@ declare(strict_types=1);
 use App\Application\GenerateFeed\CacheKeyFactory;
 use App\Http\Requests\FeedRequest;
 
-function cacheKey(array $input, bool $validKey = false): string
+function cacheKey(array $input): string
 {
-    return new CacheKeyFactory()->from(FeedRequest::fromArray($input), $validKey);
+    return new CacheKeyFactory()->from(FeedRequest::fromArray($input));
 }
 
-it('produces stable keys and ignores format, callback, debug and the key value', function (): void {
-    $a = cacheKey(['url' => 'https://x.test/a', 'format' => 'json', 'key' => 'one', 'callback' => 'cb', 'debug' => '1'], true);
-    $b = cacheKey(['url' => 'https://x.test/a', 'key' => 'two'], true);
+it('produces stable keys and ignores format, callback, debug and legacy key parameters', function (): void {
+    $a = cacheKey(['url' => 'https://x.test/a', 'format' => 'json', 'key' => 'one', 'hash' => 'h', 'callback' => 'cb', 'debug' => '1']);
+    $b = cacheKey(['url' => 'https://x.test/a', 'key' => 'two']);
 
     expect($a)->toBe($b)
-        ->and($a)->toMatch('/^[0-9a-f]{64}$/')
-        ->and($a)->not->toBe(cacheKey(['url' => 'https://x.test/a'], false));
+        ->and($a)->toBe(cacheKey(['url' => 'https://x.test/a']))
+        ->and($a)->toMatch('/^[0-9a-f]{64}$/');
 });
 
 it('changes with every output-affecting input', function (array $input): void {

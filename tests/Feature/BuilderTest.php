@@ -15,7 +15,7 @@ beforeEach(function (): void {
 it('renders the builder with all legacy options', function (): void {
     $response = $this->get('/')->assertOk()->assertSee('URL');
 
-    foreach (['url', 'key', 'max', 'links', 'images', 'summary', 'format', 'lang', 'xss', 'exc', 'parser', 'use_effective_url', 'use_extracted_title', 'debug'] as $name) {
+    foreach (['url', 'max', 'links', 'images', 'summary', 'format', 'lang', 'xss', 'exc', 'parser', 'use_effective_url', 'use_extracted_title', 'debug'] as $name) {
         $response->assertSee('name="'.$name.'"', false);
     }
 
@@ -36,10 +36,14 @@ it('renders the saved feed controls', function (): void {
         ->assertSee('x-text="notice"', false);
 });
 
-it('never offers the access key to presets', function (): void {
+it('has no access key field', function (): void {
     $this->get('/')->assertOk()
-        ->assertSee('u0022parameters', false)
-        ->assertDontSee('u0022key', false);
+        ->assertDontSee('Access key')
+        ->assertDontSee('name="key"', false)
+        ->assertDontSee('u0022key', false)
+        ->assertSee('u0022parameters', false);
+
+    $this->get(route('help'))->assertOk()->assertDontSee('access key', false);
 });
 
 it('labels every form control', function (): void {

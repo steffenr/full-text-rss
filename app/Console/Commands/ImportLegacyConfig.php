@@ -20,8 +20,6 @@ final class ImportLegacyConfig extends Command
 
     private const array SECRET_ENV = ['FTR_ADMIN_PASSWORD_HASH'];
 
-    private const array SECRET_CONFIG = ['fulltext.api_keys'];
-
     /** @var string */
     #[\Override]
     protected $signature = 'ftr:import-legacy-config
@@ -85,10 +83,7 @@ final class ImportLegacyConfig extends Command
         $this->line('<comment>Config overrides (config/fulltext.php)</comment>');
 
         foreach (self::flatten($result['config']) as $key => $value) {
-            $shown = in_array($key, self::SECRET_CONFIG, true) && is_array($value)
-                ? sprintf('[%d keys]', count($value))
-                : self::describe($value);
-            $this->line('  '.$key.' = '.$shown);
+            $this->line('  '.$key.' = '.self::describe($value));
         }
 
         if ($result['unmapped'] !== []) {
@@ -180,7 +175,7 @@ final class ImportLegacyConfig extends Command
         foreach ($config as $key => $value) {
             $name = $prefix.$key;
 
-            if (is_array($value) && $value !== [] && ! array_is_list($value) && $name !== 'fulltext.api_keys' && $name !== 'fulltext.proxies') {
+            if (is_array($value) && $value !== [] && ! array_is_list($value) && $name !== 'fulltext.proxies') {
                 $flat += self::flatten($value, $name.'.');
             } else {
                 $flat[$name] = $value;

@@ -57,16 +57,16 @@ final readonly class GenerateFeedHandler
         private ProxyRegistry $proxies = new ProxyRegistry([], false, false),
     ) {}
 
-    public function handle(GenerateFeedCommand $command, bool $validKey = false): GenerateFeedResult
+    public function handle(GenerateFeedCommand $command): GenerateFeedResult
     {
-        $key = $this->settings->cacheEnabled ? $this->keys->from($command->request, $validKey) : null;
+        $key = $this->settings->cacheEnabled ? $this->keys->from($command->request) : null;
         $cached = $key !== null && $command->request->debug === DebugMode::Off ? $this->cache->get($key) : null;
 
         if ($cached instanceof Feed) {
             return new GenerateFeedResult($this->withSelfUrl($cached, $command->selfUrl), ['cache: hit'], [], false);
         }
 
-        $run = new FeedRun($command, $validKey, $this->resolvePolicy($command->request), $this->settings->requestBudget);
+        $run = new FeedRun($command, $this->resolvePolicy($command->request), $this->settings->requestBudget);
         $result = $this->generate($run);
 
         if ($key !== null && $run->succeeded > 0) {
@@ -158,7 +158,7 @@ final readonly class GenerateFeedHandler
 
     private function fromFeed(ParsedFeed $parsed, FetchedPage $input, FeedRun $run): GenerateFeedResult
     {
-        $items = array_slice($parsed->items, 0, $this->settings->maxItems($run->request->max, $run->validKey));
+        $items = array_slice($parsed->items, 0, $this->settings->maxItems($run->request->max));
         $run->debug[] = sprintf('input: feed with %d usable item(s), processing %d', count($parsed->items), count($items));
 
         $urls = [];
@@ -283,7 +283,7 @@ final readonly class GenerateFeedHandler
         return new FeedItem(
             title: $title ?? $source->permalink ?? (string) $page->requestedUrl,
             link: $policy->effectiveUrl ? (string) $page->effectiveUrl : (string) $source->permalink,
-            content: $this->withMessages($content, $run),
+            content: $this->withMessages($content),
             excerpt: $excerpt,
             author: $source->author ?? $result->author,
             date: $source->date ?? $result->date,
@@ -315,7 +315,7 @@ final readonly class GenerateFeedHandler
         return new FeedItem(
             title: $title ?? $permalink,
             link: $permalink,
-            content: $this->withMessages($this->settings->errorMessage.$original, $run),
+            content: $this->withMessages($this->settings->errorMessage.$original),
             excerpt: null,
             author: $source->author,
             date: $source->date,
@@ -338,7 +338,7 @@ final readonly class GenerateFeedHandler
             $items[] = new FeedItem(
                 title: (string) $url,
                 link: (string) $url,
-                content: $this->withMessages($this->settings->errorMessage, $run),
+                content: $this->withMessages($this->settings->errorMessage),
                 excerpt: null,
                 author: null,
                 date: null,
@@ -365,12 +365,8 @@ final readonly class GenerateFeedHandler
         return $run->result($feed);
     }
 
-    private function withMessages(string $content, FeedRun $run): string
+    private function withMessages(string $content): string
     {
-        if ($run->validKey) {
-            return $content;
-        }
-
         return $this->settings->messagePrepend.$content.$this->settings->messageAppend;
     }
 

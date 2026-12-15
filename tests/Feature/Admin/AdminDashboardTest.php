@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function (): void {
     config([
         'admin.password_hash' => Hash::make('secret'),
-        'fulltext.api_keys' => ['top-secret-key'],
     ]);
 });
 
@@ -24,7 +23,6 @@ it('logs in and shows masked diagnostics', function (): void {
         ->assertSee(PHP_VERSION)
         ->assertSee('mbstring')
         ->assertSee('***')
-        ->assertDontSee('top-secret-key')
         ->assertDontSee('secret');
 });
 

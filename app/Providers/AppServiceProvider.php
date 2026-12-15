@@ -6,7 +6,6 @@ namespace App\Providers;
 
 use App\Domain\Url\UrlPolicy;
 use App\Http\Responses\PlainTextError;
-use App\Http\Support\ApiKeys;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\Request;
@@ -58,7 +57,6 @@ final class AppServiceProvider extends ServiceProvider
             config()->string('fulltext.blocked_message'),
         ));
 
-        $this->app->bind(ApiKeys::class, fn (): ApiKeys => new ApiKeys(config()->array('fulltext.api_keys')));
     }
 
     /**

@@ -53,7 +53,7 @@ it('maps legacy options without executing the file', function (): void {
     expect($result['config']['fulltext']['default_entries'])->toBe(7)
         ->and($result['config']['fulltext']['cache']['ttl'])->toBe(600)
         ->and($result['config']['fulltext']['blocked_urls'])->toBe(['example.org', 'bad.example.net'])
-        ->and($result['config']['fulltext']['api_keys'])->toBe([1 => 'first-key', 2 => 'second-key'])
+        ->and($result['config']['fulltext'])->not->toHaveKeys(['api_keys', 'key_required'])
         ->and($result['env']['FTR_CACHE_TTL'])->toBe('600')
         ->and($result['env']['FTR_CACHE_ENABLED'])->toBe('true')
         ->and($result['env']['FTR_SUMMARY'])->toBe('false')
@@ -61,7 +61,7 @@ it('maps legacy options without executing the file', function (): void {
         ->and($result['env']['FTR_ADMIN_USERNAME'])->toBe('boss')
         ->and(Hash::check('hunter2', $result['env']['FTR_ADMIN_PASSWORD_HASH']))->toBeTrue()
         ->and($result['env'])->not->toHaveKey('FTR_ADMIN_PASSWORD')
-        ->and($result['unmapped'])->toBe([]);
+        ->and($result['unmapped'])->toBe(['api_keys', 'key_required']);
 });
 
 it('reports unknown options and wrong types as unmapped', function (): void {

@@ -18,9 +18,6 @@ final readonly class FeedRequest
 {
     public function __construct(
         public string $url,
-        public ?string $key,
-        public ?string $hash,
-        public bool $keyRedirect,
         public int $max,
         public LinkMode $links,
         public bool $images,
@@ -48,9 +45,6 @@ final readonly class FeedRequest
     {
         return new self(
             url: self::text($input['url'] ?? null) ?? '',
-            key: self::text($input['key'] ?? null),
-            hash: self::text($input['hash'] ?? null),
-            keyRedirect: self::flag($input['key_redirect'] ?? null, true),
             max: self::limit($input['max'] ?? $input['l'] ?? null),
             links: self::links($input['links'] ?? null),
             images: self::images($input['images'] ?? null),
@@ -127,7 +121,7 @@ final readonly class FeedRequest
         $text = self::text($value);
 
         if ($text === null || ! is_numeric($text)) {
-            return self::configuredInt('fulltext.default_entries', 5);
+            return self::configuredInt('fulltext.default_entries', 15);
         }
 
         return max(1, (int) $text);

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function (): void {
     isolateNetwork();
-    config(['fulltext.api_keys' => ['secret-one', 'secret-two'], 'fulltext.cache.ttl' => 600]);
+    config(['fulltext.cache.ttl' => 600]);
     Http::fake(['x.test/*' => Http::response(htmlFixture('article.html'))]);
 });
 
@@ -75,41 +75,23 @@ it('refuses when the service is disabled', function (): void {
     $this->get(feedUrl())->assertStatus(503)->assertSee('disabled');
 });
 
-it('requires a key when configured', function (): void {
-    config(['fulltext.key_required' => true]);
+it('ignores the legacy key parameters and never echoes them', function (string $query): void {
+    $response = $this->get(feedUrl($query))->assertOk();
 
-    $this->get(feedUrl())->assertStatus(403)->assertSee('key', false);
-    $this->get(feedUrl('key=wrong'))->assertStatus(403);
-});
+    expect($response->getContent())
+        ->not->toContain('secret-one')
+        ->not->toContain('key=')
+        ->not->toContain('hash=');
+})->with([
+    'plaintext key' => 'key=secret-one',
+    'hashed key' => 'key=0&hash=abc123',
+    'key without redirect' => 'key=secret-one&key_redirect=0',
+]);
 
-it('redirects a plaintext key to its hashed form', function (): void {
-    $hash = hash_hmac('sha256', 'https://x.test/a', 'secret-two');
-
-    $this->get(feedUrl('key=secret-two'))
-        ->assertRedirect()
-        ->assertRedirectContains('key=1')
-        ->assertRedirectContains('hash='.$hash);
-});
-
-it('accepts a plaintext key without redirect and hides it in the self link', function (): void {
-    $response = $this->get(feedUrl('key=secret-one&key_redirect=0'))->assertOk();
-
-    expect($response->getContent())->not->toContain('secret-one')->toContain('hash='.hash_hmac('sha256', 'https://x.test/a', 'secret-one'));
-});
-
-it('accepts the hmac form of a hashed key too', function (): void {
+it('applies the configured messages to every feed', function (): void {
     config(['fulltext.message_prepend' => '<p>Upgrade!</p>']);
-    $hash = hash_hmac('sha256', 'https://x.test/a', 'secret-one');
 
-    $this->get(feedUrl('key=0&hash='.$hash))->assertOk()->assertDontSee('Upgrade!', false);
-});
-
-it('accepts a hashed key and applies the key tier', function (): void {
-    config(['fulltext.message_prepend' => '<p>Upgrade!</p>']);
-    $hash = sha1('secret-one'.'https://x.test/a');
-
-    $this->get(feedUrl('key=0&hash='.$hash))->assertOk()->assertDontSee('Upgrade!', false);
-    $this->get(feedUrl('key=0&hash=bad'))->assertOk()->assertSee('Upgrade!', false);
+    $this->get(feedUrl('key=secret-one'))->assertOk()->assertSee('Upgrade!', false);
 });
 
 it('never 500s on junk parameters', function (string $query): void {

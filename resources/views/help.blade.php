@@ -19,7 +19,7 @@
             <li><a href="#presets" class="hover:text-ink">Saved feeds</a></li>
             <li><a href="#readers" class="hover:text-ink">Using a feed in a reader</a></li>
             <li><a href="#api" class="hover:text-ink">Direct use</a></li>
-            <li><a href="#limits" class="hover:text-ink">Limits and access keys</a></li>
+            <li><a href="#limits" class="hover:text-ink">Limits</a></li>
         </ul>
     </nav>
 
@@ -42,7 +42,7 @@
         <section id="options" aria-labelledby="options-heading" class="grid gap-3">
             <h2 id="options-heading" class="{{ $h2 }}">Builder options</h2>
             <dl class="grid gap-3">
-                <div><dt class="font-medium text-ink">Items</dt><dd>How many articles the feed contains. The limit is lower without an access key.</dd></div>
+                <div><dt class="font-medium text-ink">Items</dt><dd>How many articles the feed contains.</dd></div>
                 <div><dt class="font-medium text-ink">Links</dt><dd>Keep links as they are, turn them into footnotes, or remove them.</dd></div>
                 <div><dt class="font-medium text-ink">Format</dt><dd>RSS 2.0 for readers, or JSON for scripts.</dd></div>
                 <div><dt class="font-medium text-ink">Keep images / Add excerpts</dt><dd>Drop images from the text, or add a short summary of about 55 words to each item.</dd></div>
@@ -64,7 +64,7 @@
                 <li>The copy icon puts the feed URL on your clipboard.</li>
                 <li>Rename or delete a preset with the other two icons. Delete asks once more before it removes anything.</li>
             </ul>
-            <p>Presets are stored in this browser only. They are not sent to the server, they do not follow you to another browser or device, and they disappear if you clear the site's data. The access key is never saved.</p>
+            <p>Presets are stored in this browser only. They are not sent to the server, they do not follow you to another browser or device, and they disappear if you clear the site's data.</p>
         </section>
 
         <section id="readers" aria-labelledby="readers-heading" class="grid gap-3">
@@ -87,14 +87,13 @@
                 </div>
             </dl>
             <p>Both accept GET and POST. The builder's options are the query parameters:</p>
-            <p><code class="{{ $code }}">url</code> <code class="{{ $code }}">key</code> <code class="{{ $code }}">max</code> <code class="{{ $code }}">links</code> <code class="{{ $code }}">images</code> <code class="{{ $code }}">summary</code> <code class="{{ $code }}">format</code> <code class="{{ $code }}">lang</code> <code class="{{ $code }}">xss</code> <code class="{{ $code }}">exc</code> <code class="{{ $code }}">parser</code> <code class="{{ $code }}">use_effective_url</code> <code class="{{ $code }}">use_extracted_title</code> <code class="{{ $code }}">debug</code></p>
+            <p><code class="{{ $code }}">url</code> <code class="{{ $code }}">max</code> <code class="{{ $code }}">links</code> <code class="{{ $code }}">images</code> <code class="{{ $code }}">summary</code> <code class="{{ $code }}">format</code> <code class="{{ $code }}">lang</code> <code class="{{ $code }}">xss</code> <code class="{{ $code }}">exc</code> <code class="{{ $code }}">parser</code> <code class="{{ $code }}">use_effective_url</code> <code class="{{ $code }}">use_extracted_title</code> <code class="{{ $code }}">debug</code></p>
             <p>The original Full-Text RSS paths <code class="{{ $code }}">{{ route('feed.legacy', absolute: false) }}</code> and <code class="{{ $code }}">{{ route('extract.legacy', absolute: false) }}</code> still work, so existing readers, bookmarklets and scripts need no change. New integrations should use the shorter paths above.</p>
         </section>
 
         <section id="limits" aria-labelledby="limits-heading" class="grid gap-3">
-            <h2 id="limits-heading" class="{{ $h2 }}">Limits and access keys</h2>
-            <p>Without a key, a feed holds up to {{ config()->integer('fulltext.max_entries', 10) }} items (the default is {{ config()->integer('fulltext.default_entries', 5) }}). Some servers also require a key to use the feed at all. Ask whoever runs this server for one and enter it in the builder's <strong class="font-semibold text-ink">Access key</strong> field.</p>
-            <p>Generated feed URLs never contain your key in plain text. They carry a hash of it instead, so you can share or subscribe to them safely.</p>
+            <h2 id="limits-heading" class="{{ $h2 }}">Limits</h2>
+            <p>A feed holds up to {{ config()->integer('fulltext.max_entries', 30) }} items (the default is {{ config()->integer('fulltext.default_entries', 15) }}). Pick fewer in the builder's <strong class="font-semibold text-ink">Items</strong> field for a faster feed, because every item's article page is fetched.</p>
             <p>Requests are rate limited per client. If you see <em>Too many requests</em>, wait a minute and try again.</p>
         </section>
     </article>
