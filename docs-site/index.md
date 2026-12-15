@@ -28,3 +28,20 @@ features:
     details: Outbound requests are screened against private networks, HTML is sanitised and the admin panel is locked until you set a password.
     link: /architecture#security-model
 ---
+
+<div class="vp-doc home-extra">
+
+## Quick start
+
+```bash
+docker run -d --name full-text-rss -p 8080:8080 \
+  -e APP_KEY="base64:$(openssl rand -base64 32)" \
+  -v ftr-storage:/var/www/html/storage \
+  --restart unless-stopped \
+  steffenr/full-text-rss:latest
+```
+
+Then open `http://localhost:8080`. For volumes, the admin password, HTTPS and Unraid, continue with
+[Hosting](/hosting/). Everything is published under the AGPL-3.0 on [GitHub](https://github.com/steffenr/full-text-rss).
+
+</div>
