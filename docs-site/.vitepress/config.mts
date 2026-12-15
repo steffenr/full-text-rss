@@ -1,15 +1,15 @@
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 
-// The docs are served from /<repo>/docs/ next to the project page (see .github/workflows/pages.yml).
+// The docs are the site: they are served from the repository's Pages root, https://<user>.github.io/<repo>/.
 export default withMermaid(
   defineConfig({
     title: 'Full-Text RSS',
     description: 'Documentation for the Laravel rebuild of Full-Text RSS: architecture, hosting, configuration and usage.',
-    base: '/full-text-rss/docs/',
+    base: '/full-text-rss/',
     cleanUrls: true,
     lastUpdated: true,
-    head: [['link', { rel: 'icon', href: '/full-text-rss/docs/icon.svg', type: 'image/svg+xml' }]],
+    head: [['link', { rel: 'icon', href: '/full-text-rss/icon.svg', type: 'image/svg+xml' }]],
     themeConfig: {
       logo: '/icon.svg',
       nav: [
@@ -17,7 +17,6 @@ export default withMermaid(
         { text: 'Architecture', link: '/architecture' },
         { text: 'Hosting', link: '/hosting/' },
         { text: 'Usage', link: '/usage' },
-        { text: 'Project page', link: 'https://steffenr.github.io/full-text-rss/', target: '_self' },
       ],
       sidebar: [
         {

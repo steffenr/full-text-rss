@@ -1,11 +1,11 @@
 name: Deploy site to Pages
 
-# Publishes site/ (the project page) and the VitePress docs (docs-site/, served under /docs/) to GitHub Pages. In the repository settings choose
-# Pages -> Source: "GitHub Actions" once.
+# Builds the VitePress docs (docs-site/) and publishes them as the GitHub Pages site root.
+# In the repository settings choose Pages -> Source: "GitHub Actions" once.
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'docs-site/**', '.github/workflows/pages.yml']
+    paths: ['docs-site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,11 +35,9 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Add docs to the site
-        run: cp -R docs-site/.vitepress/dist site/docs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: site
+          path: docs-site/.vitepress/dist
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

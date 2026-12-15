@@ -17,7 +17,7 @@ panel for site patterns.
   extraction, and an importer for the community pattern collection.
 - **Health** `/health`: liveness JSON for load balancers and containers.
 
-**Documentation:** <https://steffenr.github.io/full-text-rss/docs/> covers the architecture, the reasons for the rewrite, hosting (plain, Docker, Unraid), configuration and usage. Its source is in `docs-site/` (VitePress): `cd docs-site && npm ci && npm run dev`.
+**Documentation:** <https://steffenr.github.io/full-text-rss/> covers the architecture, the reasons for the rewrite, hosting (plain, Docker, Unraid), configuration and usage. Its source is in `docs-site/` (VitePress): `cd docs-site && npm ci && npm run dev`.
 
 ## Support
 
@@ -165,9 +165,10 @@ Releases are cut from `main` with the **Release** workflow (Actions → Release 
 workflow, then pick patch, minor or major). It runs the full CI, tags the next
 version and publishes the GitHub release; publishing the release triggers the
 **Docker image** workflow, which pushes the multi-arch image to Docker Hub. The git
-tag is the only place the version lives, and `/health` reports it. The project page
-in `site/` is deployed to GitHub Pages by the **Deploy site to Pages** workflow
-(set Pages → Source to "GitHub Actions" once).
+tag is the only place the version lives, and `/health` reports it. The documentation
+site in `docs-site/` is built and deployed to GitHub Pages by the **Deploy site to Pages**
+workflow (set Pages → Source to "GitHub Actions" once). `site/icon.svg` stays because the
+Unraid template links to it.
 
 One-time repository setup:
 

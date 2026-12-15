@@ -28,3 +28,31 @@ features:
     details: Outbound requests are screened against private networks, HTML is sanitised and the admin panel is locked until you set a password.
     link: /architecture#security-model
 ---
+
+<div class="vp-doc home-extra">
+
+## How it works
+
+1. **Paste a feed or article URL** into the builder at the root of your installation.
+2. **Preview the items** to see the extracted articles, the RSS and the JSON before you subscribe.
+3. **Subscribe.** Copy the feed URL into any reader, or call `/feed` and `/extract` straight from a script.
+
+```text
+/feed?url=https://example.com/feed.xml&max=5
+/extract?url=https://example.com/some-article
+```
+
+## Quick start
+
+```bash
+docker run -d --name full-text-rss -p 8080:8080 \
+  -e APP_KEY="base64:$(openssl rand -base64 32)" \
+  -v ftr-storage:/var/www/html/storage \
+  --restart unless-stopped \
+  steffenr/full-text-rss:latest
+```
+
+Then open `http://localhost:8080`. For volumes, the admin password, HTTPS and Unraid, continue with
+[Hosting](/hosting/). Everything is published under the AGPL-3.0 on [GitHub](https://github.com/steffenr/full-text-rss).
+
+</div>
