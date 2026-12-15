@@ -131,6 +131,24 @@ and keeps imported patterns and `storage/` in named volumes. Set `APP_KEY`
 (otherwise a temporary key is generated on each start). The container user must
 be able to write the mounted `site_config/custom` for admin edits to persist.
 
+### HTTPS
+
+The container serves plain HTTP only; there is no setting that makes it speak
+TLS itself. Put a reverse proxy in front (Nginx Proxy Manager, SWAG, Traefik,
+Caddy, a Cloudflare Tunnel) and tell the app about it:
+
+```bash
+  -e FTR_TRUSTED_PROXIES='*' \              # or the proxy's IP/CIDR
+  -e APP_URL=https://rss.example.com \
+```
+
+`FTR_TRUSTED_PROXIES` makes the app trust the proxy's `X-Forwarded-*` headers,
+so links and redirects use `https`, the real host, and the real client IP.
+`APP_URL` with an `https://` address also marks session cookies as secure. Use
+`*` only when nothing but the proxy can reach port 8080. Plain HTTP works for
+everything on a home network; HTTPS matters once the app is reachable from the
+internet. Step by step for Unraid: [docs/UNRAID.md](docs/UNRAID.md#4-behind-a-reverse-proxy-swag-nginx-proxy-manager-traefik).
+
 ## Releases and publishing
 
 Releases are cut from `main` with the **Release** workflow (Actions → Release → Run
