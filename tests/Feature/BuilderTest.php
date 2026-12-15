@@ -106,3 +106,14 @@ it('returns to the form with an error for bad input', function (): void {
 it('keeps submitted values in the form', function (): void {
     $this->get('/preview?url='.urlencode('ftp://x').'&max=7')->assertSee('value="ftp://x"', false)->assertSee('value="7"', false);
 });
+
+it('creates preset ids without needing a secure context', function (): void {
+    $script = (string) file_get_contents(resource_path('js/app.js'));
+
+    // crypto.randomUUID is undefined over plain HTTP, so it may only be
+    // called behind a feature check, with getRandomValues as the fallback.
+    expect(substr_count($script, 'crypto.randomUUID()'))->toBe(1)
+        ->and($script)->toContain("typeof crypto.randomUUID === 'function'")
+        ->and($script)->toContain('crypto.getRandomValues')
+        ->and($script)->toContain('id: newId()');
+});
