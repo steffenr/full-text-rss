@@ -1,4 +1,4 @@
-# Full-Text RSS (clean-room Laravel rebuild)
+# <img width="40" height="40" alt="icon" src="https://github.com/user-attachments/assets/31fec162-7c0b-418b-98be-6495a89a89d8" />  Full-Text RSS (clean-room Laravel rebuild)
 
 This is the clean-room Laravel rebuild of Full-Text RSS available to download for free from https://bitbucket.org/fivefilters.
 
