@@ -1,6 +1,6 @@
 # <img width="40" height="40" alt="icon" src="https://github.com/user-attachments/assets/31fec162-7c0b-418b-98be-6495a89a89d8" />  Full-Text RSS (clean-room Laravel rebuild)
 
-This is the clean-room Laravel rebuild of Full-Text RSS available to download for free from https://bitbucket.org/fivefilters.
+This is the clean-room Laravel rebuild of Full-Text RSS available under AGPL-3.0 licence at https://bitbucket.org/fivefilters.
 
 Turns partial RSS/Atom feeds and single article URLs into full-text feeds. It is a
 drop-in replacement for the classic Full-Text RSS endpoints (`makefulltextfeed.php`,
@@ -23,6 +23,14 @@ panel for site patterns.
   (`tidy` is optional; without it `tidy` directives are skipped)
 - Composer 2, Node 26 (to build the front-end)
 - No database server: sessions and cache use files by default
+
+## Support
+
+Full-Text RSS is a spare-time project and stays free software. If it is useful to you:
+
+<a href="https://buymeacoffee.com/steffenr"><img
+  src="https://camo.githubusercontent.com/c28781810ec561314c0480f2a773391df0006ce9f6fc92c1e36dee408ab2869e/68747470733a2f2f63646e2e6275796d6561636f666665652e636f6d2f627574746f6e732f76322f64656661756c742d79656c6c6f772e706e67"
+  alt="Buy Me a Coffee" width="150" height="42"></a>
 
 ## Install
 
