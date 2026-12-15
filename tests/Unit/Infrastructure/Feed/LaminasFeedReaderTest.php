@@ -26,10 +26,10 @@ it('reads rss, atom and rdf', function (string $file): void {
 
     expect($feed->items)->not->toBeEmpty()
         ->and($feed->items[0]->title)->toBeString();
-})->with(['rss2.xml', 'atom.xml', 'rdf.xml']);
+})->with(['rss2.feed', 'atom.feed', 'rdf.feed']);
 
 it('drops entries without a permalink and skips malformed entries', function (): void {
-    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('no-links.xml')));
+    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('no-links.feed')));
 
     expect($feed->items)->toHaveCount(1)
         ->and($feed->items[0]->permalink)->toContain('valid')
@@ -37,20 +37,20 @@ it('drops entries without a permalink and skips malformed entries', function ():
 });
 
 it('never returns more than the hard cap', function (): void {
-    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('huge.xml')));
+    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('huge.feed')));
 
     expect($feed->items)->toHaveCount(50);
 });
 
 it('honours a lower configured cap', function (): void {
-    $feed = new LaminasFeedReader(maxItems: 7)->read(pageFrom(feedFixture('huge.xml')));
+    $feed = new LaminasFeedReader(maxItems: 7)->read(pageFrom(feedFixture('huge.feed')));
 
     expect($feed->items)->toHaveCount(7)
         ->and($feed->items[6]->permalink)->toBe('https://huge.example.com/items/7');
 });
 
 it('maps rss channel and item fields', function (): void {
-    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss2.xml')));
+    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss2.feed')));
     $item = $feed->items[0];
 
     expect($feed->title)->toBe('Example News')
@@ -72,13 +72,13 @@ it('maps rss channel and item fields', function (): void {
 });
 
 it('resolves relative permalinks against the effective url', function (): void {
-    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss2.xml'), 'https://news.example.com/feeds/all.xml'));
+    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss2.feed'), 'https://news.example.com/feeds/all.xml'));
 
     expect($feed->items[1]->permalink)->toBe('https://news.example.com/2026/second');
 });
 
 it('uses the atom alternate link and author', function (): void {
-    $item = new LaminasFeedReader()->read(pageFrom(feedFixture('atom.xml')))->items[0];
+    $item = new LaminasFeedReader()->read(pageFrom(feedFixture('atom.feed')))->items[0];
 
     expect($item->permalink)->toBe('https://blog.example.org/posts/1')
         ->and($item->author)->toBe('Grace Hopper')
@@ -87,7 +87,7 @@ it('uses the atom alternate link and author', function (): void {
 });
 
 it('reads rdf dc fields', function (): void {
-    $item = new LaminasFeedReader()->read(pageFrom(feedFixture('rdf.xml')))->items[0];
+    $item = new LaminasFeedReader()->read(pageFrom(feedFixture('rdf.feed')))->items[0];
 
     expect($item->permalink)->toBe('https://rdf.example.net/items/1')
         ->and($item->author)->toBe('Alan Turing')
@@ -100,13 +100,13 @@ it('throws a typed exception for unparseable xml', function (string $body): void
 
     expect(fn (): ParsedFeed => new LaminasFeedReader()->read($page))->toThrow(FeedParseFailed::class);
 })->with([
-    'malformed' => [(string) file_get_contents(__DIR__.'/../../../Fixtures/feeds/malformed.xml')],
+    'malformed' => [(string) file_get_contents(__DIR__.'/../../../Fixtures/feeds/malformed.feed')],
     'empty' => [''],
     'html' => ['<html><body>not a feed</body></html>'],
 ]);
 
 it('reads feeds that declare a doctype without loading it', function (): void {
-    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss091-doctype.xml')));
+    $feed = new LaminasFeedReader()->read(pageFrom(feedFixture('rss091-doctype.feed')));
 
     expect($feed->title)->toBe('Old School Feed')
         ->and($feed->items)->toHaveCount(1)

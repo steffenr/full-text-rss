@@ -24,7 +24,7 @@ it('writes rss2 with content and dc namespaces', function (): void {
         ->toContain('<dc:identifier>')
         ->toContain('<dc:language>en</dc:language>');
 
-    expect($xml)->toBe(file_get_contents(__DIR__.'/../../../Golden/feed.rss.xml'));
+    expect($xml)->toBe(file_get_contents(__DIR__.'/../../../Golden/feed.rss'));
 });
 
 it('writes feed json as an rss tree and simple json as a flat object', function (): void {

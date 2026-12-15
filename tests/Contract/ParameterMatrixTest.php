@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function (): void {
     isolateNetwork();
     Http::fake([
-        'x.test/feed' => Http::response((string) file_get_contents(__DIR__.'/../Fixtures/feeds/rss2.xml'), 200, ['Content-Type' => 'application/rss+xml']),
+        'x.test/feed' => Http::response((string) file_get_contents(__DIR__.'/../Fixtures/feeds/rss2.feed'), 200, ['Content-Type' => 'application/rss+xml']),
         '*' => Http::response(htmlFixture('article.html')),
     ]);
 });

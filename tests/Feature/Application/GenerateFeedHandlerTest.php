@@ -46,7 +46,7 @@ function articleHtml(string $text, string $lang = 'en', string $title = 'Extract
 
 function rssFeed(): string
 {
-    return (string) file_get_contents(__DIR__.'/../../Fixtures/feeds/rss2.xml');
+    return (string) file_get_contents(__DIR__.'/../../Fixtures/feeds/rss2.feed');
 }
 
 it('turns a feed into full-text items', function (): void {
@@ -75,7 +75,7 @@ it('turns a feed into full-text items', function (): void {
 
 it('skips items without permalinks and duplicates', function (): void {
     Http::fake([
-        'links.example.com/feed' => Http::response((string) file_get_contents(__DIR__.'/../../Fixtures/feeds/no-links.xml'), 200, ['Content-Type' => 'text/xml']),
+        'links.example.com/feed' => Http::response((string) file_get_contents(__DIR__.'/../../Fixtures/feeds/no-links.feed'), 200, ['Content-Type' => 'text/xml']),
         'links.example.com/valid' => Http::response(articleHtml('Valid text.')),
     ]);
 
@@ -85,7 +85,7 @@ it('skips items without permalinks and duplicates', function (): void {
 it('caps max at the configured limit and hard cap', function (): void {
     config(['fulltext.max_entries' => 10]);
     Http::fake([
-        'huge.example.com/feed' => Http::response((string) file_get_contents(__DIR__.'/../../Fixtures/feeds/huge.xml'), 200, ['Content-Type' => 'text/xml']),
+        'huge.example.com/feed' => Http::response((string) file_get_contents(__DIR__.'/../../Fixtures/feeds/huge.feed'), 200, ['Content-Type' => 'text/xml']),
         'huge.example.com/items/*' => Http::response(articleHtml('Item text.')),
     ]);
 

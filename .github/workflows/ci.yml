@@ -27,7 +27,7 @@ jobs:
       matrix:
         php: ['8.5']
     env:
-      # No MySQL or Redis service is needed: phpunit.xml runs the tests on array cache and sessions.
+      # No MySQL or Redis service is needed: phpunit.xml.dist runs the tests on array cache and sessions.
       # (Setting CACHE_STORE here would override it and let rate-limit state leak between tests.)
       QUEUE_CONNECTION: sync
     steps:
