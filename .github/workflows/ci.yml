@@ -80,6 +80,8 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - name: Knowledge links
+        run: node scripts/check-knowledge.mjs
 
   docker:
     name: Docker image
