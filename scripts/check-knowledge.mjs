@@ -14,10 +14,21 @@ const pages = readdirSync(dir, { recursive: true })
 const links = new Map([entry, ...pages].map((file) => [file, []]));
 const errors = [];
 
+// Remove HTML comments completely: a single regex pass can leave a new "<!--"
+// behind ("<!--<!--x-->"), so scan until none is left.
+function stripHtmlComments(text) {
+  for (;;) {
+    const start = text.indexOf('<!--');
+    if (start === -1) {
+      return text;
+    }
+    const end = text.indexOf('-->', start + 4);
+    text = text.slice(0, start) + (end === -1 ? '' : text.slice(end + 3));
+  }
+}
+
 function markdown(file) {
-  return readFileSync(file, 'utf8')
-    .replace(/^ *(```|~~~).*?^ *\1[ \t]*\r?$/gms, '')
-    .replace(/<!--.*?-->/gs, '');
+  return stripHtmlComments(readFileSync(file, 'utf8').replace(/^ *(```|~~~).*?^ *\1[ \t]*\r?$/gms, ''));
 }
 
 // shortcut: GitHub-style ATX headings and inline links, extend if knowledge pages adopt other Markdown forms.
