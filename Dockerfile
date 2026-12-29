@@ -18,7 +18,7 @@ COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
 
 # --- Runtime: nginx + php-fpm, non-root, port 8080 --------------------------
-FROM php:8.5-fpm-alpine@sha256:cb7b14ce4f380d9c3785a6a5c88fb1624026bdf6c907c5620605809cc541adc5 AS runtime
+FROM php:8.5-fpm-alpine@sha256:5773ad51c021843cfb14c27c52b65ac090eb246ff49e46431379dee1b4cefe9c AS runtime
 
 RUN apk add --no-cache nginx icu-libs libzip tidyhtml-libs \
     && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libzip-dev tidyhtml-dev \
