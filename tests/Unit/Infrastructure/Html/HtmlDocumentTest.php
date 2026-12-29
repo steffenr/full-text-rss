@@ -124,3 +124,29 @@ it('always provides a body element', function (string $html): void {
     'head only' => ['<title>t</title><p>text</p>'],
     'full' => ['<html><head></head><body><p>text</p></body></html>'],
 ]);
+
+// GHSA-qx53-78cf-2vg2: markup after such a close tag used to stay inside the raw-text node, was
+// serialised unescaped and so reached the sanitizer as something other than what was parsed.
+it('ends raw-text elements at every close tag a browser accepts', function (string $element, string $ending): void {
+    $document = HtmlDocument::fromHtml("<div><{$element}>raw</{$element}{$ending}<p>after</p></div>");
+
+    expect($document->text("//{$element}"))->toBe('raw')
+        ->and($document->text('//div/p'))->toBe('after');
+})->with(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes'])->with([
+    'trailing space' => ' >',
+    'trailing slash' => '/>',
+]);
+
+it('bounds the nesting depth of hostile markup and keeps its text', function (): void {
+    $document = HtmlDocument::fromHtml(str_repeat('<div>', 2000).'<p>deep</p>'.str_repeat('</div>', 2000));
+
+    $depth = 0;
+
+    for ($node = $document->first('//p'); $node instanceof DOMElement; $node = $node->parentNode) {
+        $depth++;
+    }
+
+    expect($document->text('//p'))->toBe('deep')
+        ->and($depth)->toBeGreaterThan(1)
+        ->toBeLessThanOrEqual(512);
+});
