@@ -11,7 +11,7 @@
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "league/uri": "^7.10",
-        "masterminds/html5": "^2.13",
+        "masterminds/html5": "^2.15.1",
         "patrickschur/language-detection": "^5.3",
         "symfony/html-sanitizer": "^8.2"
     },
