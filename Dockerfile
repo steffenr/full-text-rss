@@ -20,7 +20,9 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scr
 # --- Runtime: nginx + php-fpm, non-root, port 8080 --------------------------
 FROM php:8.5-fpm-alpine@sha256:5773ad51c021843cfb14c27c52b65ac090eb246ff49e46431379dee1b4cefe9c AS runtime
 
-RUN apk add --no-cache nginx icu-libs libzip tidyhtml-libs \
+# The base is pinned by digest and trails Alpine's security fixes, so upgrade its packages first.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache nginx icu-libs libzip tidyhtml-libs \
     && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libzip-dev tidyhtml-dev \
     && docker-php-ext-install -j"$(nproc)" intl zip tidy \
     && (php -m | grep -qi 'zend opcache' || docker-php-ext-install opcache) \
