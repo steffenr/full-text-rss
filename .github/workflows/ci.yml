@@ -90,8 +90,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build -t ftr-clean .
       - name: No outdated Alpine packages
+        # --no-cache asks the live index; --update-cache can reuse a stale one left in the image.
         run: |
-          outdated=$(docker run --rm --user root --entrypoint apk ftr-clean --update-cache list --upgradable)
+          outdated=$(docker run --rm --user root --entrypoint apk ftr-clean --no-cache list --upgradable)
           echo "$outdated"
           test -z "$(grep 'upgradable from' <<< "$outdated")"
       - name: Smoke test
