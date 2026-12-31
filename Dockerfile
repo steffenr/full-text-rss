@@ -27,7 +27,7 @@ RUN apk upgrade --no-cache \
     && docker-php-ext-install -j"$(nproc)" intl zip tidy \
     && (php -m | grep -qi 'zend opcache' || docker-php-ext-install opcache) \
     && apk del .build-deps \
-    && rm -rf /tmp/* /usr/src/php*
+    && rm -rf /tmp/* /usr/src/php* /var/cache/apk/*
 
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-ftr.ini
 COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-ftr.conf
